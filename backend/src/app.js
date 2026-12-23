@@ -10,21 +10,40 @@ const app = express();
 
 const allowedOrigins = env.clientOrigin
   .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean);
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter((o) => Boolean(o) && o !== '*');
 
-app.use(helmet());
+const corsOptions = {
+  origin(origin, callback) {
+    // Allow non-browser / same-origin requests with no Origin header
+    if (!origin) {
+      return callback(null, true);
+    }
+
+    const normalizedOrigin = origin.trim().replace(/\/+$/, '');
+    if (allowedOrigins.includes(normalizedOrigin)) {
+      return callback(null, true);
+    }
+
+    const corsError = new Error('Origin not allowed by CORS policy.');
+    corsError.status = 403;
+    return callback(corsError);
+  },
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
+  credentials: true,
+  optionsSuccessStatus: 204,
+};
+
 app.use(
-  cors({
-    origin(origin, callback) {
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error('Origin not allowed by CORS policy.'));
-    },
-    credentials: true,
+  helmet({
+    // API is consumed cross-origin by the separate frontend deployment
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
   })
 );
+app.use(cors(corsOptions));
+// Explicitly handle OPTIONS preflight requests in Express 5
+app.options('/{*splat}', cors(corsOptions));
 app.use(express.json({ limit: '64kb' }));
 
 app.get('/api/health', (_req, res) => {
@@ -44,8 +63,11 @@ app.use((_req, res) => {
 
 // Centralized error handler — never expose internal stack traces to clients
 app.use((err, _req, res, _next) => {
+  if (err.status === 403) {
+    return res.status(403).json({ error: err.message });
+  }
   console.error('[BOLVEX API] Unhandled error:', err.message);
-  res.status(500).json({ error: 'An unexpected server error occurred.' });
+  return res.status(500).json({ error: 'An unexpected server error occurred.' });
 });
 
 export default app;
