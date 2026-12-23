@@ -1,0 +1,13 @@
+{
+  "name": "bolvex",
+  "private": true,
+  "version": "1.0.0",
+  "description": "BOLVEX – AI Communication & Presentation Coach (Phase 1)",
+  "scripts": {
+    "install:all": "npm --prefix frontend install && npm --prefix backend install",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "build": "npm --prefix frontend run build",
+    "check:backend": "npm --prefix backend run check"
+  }
+}

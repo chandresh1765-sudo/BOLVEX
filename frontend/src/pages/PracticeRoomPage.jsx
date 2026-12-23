@@ -1,0 +1,300 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Clock, LogOut } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { BrandLogo } from '../components/BrandLogo';
+import { LiquidGlassButton } from '../components/LiquidGlassButton';
+import { CameraStage } from '../components/practice/CameraStage';
+import { SentencePromptCard } from '../components/practice/SentencePromptCard';
+import { LiveFeedbackPanel } from '../components/practice/LiveFeedbackPanel';
+import { SessionSummaryModal } from '../components/practice/SessionSummaryModal';
+import { usePracticeMedia } from '../hooks/usePracticeMedia';
+import { useVoiceSpeechAnalyzer } from '../hooks/useVoiceSpeechAnalyzer';
+import { useVisionAnalyzer } from '../hooks/useVisionAnalyzer';
+import {
+  DEFAULT_PRACTICE_CONFIG,
+  STORAGE_KEYS,
+  buildPracticeSessionPayload,
+  getEnabledModules,
+  sanitizePracticeConfig,
+} from '../constants/practiceConfig';
+import { getPracticeSentences } from '../constants/practicePrompts';
+
+function formatTimer(totalSeconds) {
+  const safe = Math.max(0, totalSeconds);
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function resolveSessionConfig(locationState, uid) {
+  if (locationState?.sessionConfig?.moduleFlags) {
+    return locationState.sessionConfig;
+  }
+
+  // Fallback if the student refreshes /practice directly: load their saved per-UID config
+  if (uid) {
+    try {
+      const raw = window.localStorage.getItem(`${STORAGE_KEYS.preferencesPrefix}${uid}`);
+      if (raw) {
+        return buildPracticeSessionPayload(sanitizePracticeConfig(JSON.parse(raw)));
+      }
+    } catch {
+      // Ignore storage errors and fall back to default
+    }
+  }
+
+  return buildPracticeSessionPayload(DEFAULT_PRACTICE_CONFIG);
+}
+
+function PracticeRoomContent({ sessionConfig, onRestartRoom }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  const moduleFlags = sessionConfig.moduleFlags;
+  const enabledModules = useMemo(
+    () => getEnabledModules(moduleFlags),
+    [moduleFlags]
+  );
+
+  const sentences = useMemo(
+    () =>
+      getPracticeSentences(
+        sessionConfig.topicCategory,
+        sessionConfig.topic,
+        sessionConfig.language
+      ),
+    [sessionConfig.topicCategory, sessionConfig.topic, sessionConfig.language]
+  );
+
+  const totalDurationSeconds = sessionConfig.durationMinutes * 60;
+
+  const [sessionPhase, setSessionPhase] = useState('ready'); // 'ready' | 'active' | 'paused' | 'ended'
+  const [remainingSeconds, setRemainingSeconds] = useState(totalDurationSeconds);
+  const [currentSentenceIndex, setCurrentSentenceIndex] = useState(0);
+  const [maxSentenceReached, setMaxSentenceReached] = useState(0);
+  const [repeatCount, setRepeatCount] = useState(0);
+
+  // Media stream — requested ONLY when student clicks "Enable Camera & Begin"
+  const media = usePracticeMedia({
+    needVideo: true,
+    needAudio: true,
+  });
+
+  const isRunning = sessionPhase === 'active';
+  const cameraActive =
+    isRunning &&
+    media.status === 'active' &&
+    media.hasVideoTrack &&
+    media.cameraEnabled;
+
+  // Real-time audio & speech analyzer
+  const voiceMetrics = useVoiceSpeechAnalyzer({
+    enabled: Boolean(moduleFlags.voiceAndSpeech),
+    stream: media.stream,
+    micEnabled: media.micEnabled,
+    active: isRunning,
+    language: sessionConfig.language,
+  });
+
+  // Real-time on-device vision analyzer (MediaPipe FaceLandmarker + PoseLandmarker)
+  const { modelState: visionModelState, modelError: visionModelError, signals: visionSignals } =
+    useVisionAnalyzer({
+      videoElRef: media.videoElRef,
+      cameraActive,
+      modules: moduleFlags,
+    });
+
+  const finishSession = useCallback(() => {
+    media.stopStream();
+    setSessionPhase('ended');
+  }, [media]);
+
+  // Session countdown timer
+  useEffect(() => {
+    if (sessionPhase !== 'active') return undefined;
+
+    const timer = setInterval(() => {
+      setRemainingSeconds((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [sessionPhase]);
+
+  useEffect(() => {
+    if (sessionPhase === 'active' && remainingSeconds === 0) {
+      finishSession();
+    }
+  }, [sessionPhase, remainingSeconds, finishSession]);
+
+  const handleBeginSession = async ({ audioOnly = false } = {}) => {
+    const ok = await media.startMedia({ audioOnly });
+    if (ok) {
+      setSessionPhase('active');
+    }
+  };
+
+  const handleTogglePause = () => {
+    setSessionPhase((prev) => (prev === 'active' ? 'paused' : 'active'));
+  };
+
+  const handleExit = () => {
+    media.stopStream();
+    navigate('/dashboard', { replace: true });
+  };
+
+  const handleNextSentence = () => {
+    setCurrentSentenceIndex((prev) => {
+      const next = Math.min(sentences.length - 1, prev + 1);
+      setMaxSentenceReached((max) => Math.max(max, next));
+      return next;
+    });
+  };
+
+  const handlePrevSentence = () => {
+    setCurrentSentenceIndex((prev) => Math.max(0, prev - 1));
+  };
+
+  const handleRepeatSentence = () => {
+    setRepeatCount((c) => c + 1);
+  };
+
+  const elapsedSeconds = totalDurationSeconds - remainingSeconds;
+  const timerWarning = sessionPhase === 'active' && remainingSeconds <= 15;
+
+  return (
+    <div className="bolvex-ambient-bg min-h-screen flex flex-col">
+      {/* Practice Room Header */}
+      <header className="sticky top-0 z-30 border-b border-[#1F1F1F] bg-[#050505]/95 backdrop-blur-sm">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+            <BrandLogo variant="dark" size="sm" />
+            <div className="hidden h-6 w-px bg-[#171717] sm:block" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-[#FAFAFA]">
+                Practice Session
+              </p>
+              <p className="truncate text-[11px] text-[#A1A1AA]">
+                {sessionConfig.topic} · {sessionConfig.language}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            {/* Session Timer */}
+            <div
+              aria-label="Session timer"
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold tabular-nums transition-colors ${
+                timerWarning
+                  ? 'border-[#991B1B]/70 bg-[#450A0A]/50 text-[#FCA5A5]'
+                  : sessionPhase === 'paused'
+                    ? 'border-[#92400E]/60 bg-[#451A03]/45 text-[#FCD34D]'
+                    : 'border-[#2A2A2A] bg-[#0A0A0A] text-[#FAFAFA]'
+              }`}
+            >
+              <Clock className="h-3.5 w-3.5 text-[#60A5FA]" aria-hidden="true" />
+              <span>{formatTimer(remainingSeconds)}</span>
+            </div>
+
+            <LiquidGlassButton
+              type="button"
+              variant="clear"
+              useWebGL={false}
+              borderRadius={8}
+              onClick={handleExit}
+              className="px-3 py-1.5 text-xs font-medium text-[#FAFAFA]"
+              contentClassName="gap-1.5"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Exit Session</span>
+            </LiquidGlassButton>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Distraction-Free Practice Layout */}
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+          {/* Left: Large Camera Preview + Sentence Prompt */}
+          <div className="lg:col-span-8 space-y-5 animate-fade-up">
+            <CameraStage
+              media={media}
+              sessionPhase={sessionPhase}
+              onBeginSession={() => handleBeginSession({ audioOnly: false })}
+              onRetryMedia={() => handleBeginSession({ audioOnly: false })}
+              onContinueAudioOnly={() => handleBeginSession({ audioOnly: true })}
+              onTogglePause={handleTogglePause}
+              onFinishSession={finishSession}
+              visionModelState={visionModelState}
+              user={user}
+              selectedCount={enabledModules.length}
+              durationMinutes={sessionConfig.durationMinutes}
+            />
+
+            <SentencePromptCard
+              sentences={sentences}
+              currentIndex={currentSentenceIndex}
+              language={sessionConfig.language}
+              onPrev={handlePrevSentence}
+              onNext={handleNextSentence}
+              onRepeat={handleRepeatSentence}
+            />
+          </div>
+
+          {/* Right: Live Feedback Panel (selected modules only) */}
+          <div className="lg:col-span-4 animate-fade-up stagger-1 lg:sticky lg:top-22">
+            <LiveFeedbackPanel
+              moduleFlags={moduleFlags}
+              visionSignals={visionSignals}
+              visionModelState={visionModelState}
+              visionModelError={visionModelError}
+              voiceMetrics={voiceMetrics}
+              sessionPhase={sessionPhase}
+              cameraActive={cameraActive}
+            />
+          </div>
+        </div>
+      </main>
+
+      <SessionSummaryModal
+        open={sessionPhase === 'ended'}
+        topic={sessionConfig.topic}
+        language={sessionConfig.language}
+        elapsedSeconds={elapsedSeconds}
+        sentencesPractised={maxSentenceReached + 1}
+        totalSentences={sentences.length}
+        repeatCount={repeatCount}
+        voiceMetrics={voiceMetrics}
+        visionSignals={visionSignals}
+        moduleFlags={moduleFlags}
+        onPracticeAgain={onRestartRoom}
+        onExitToDashboard={handleExit}
+      />
+    </div>
+  );
+}
+
+export function PracticeRoomPage() {
+  const { user } = useAuth();
+  const location = useLocation();
+  const [sessionAttempt, setSessionAttempt] = useState(0);
+
+  const sessionConfig = useMemo(
+    () => resolveSessionConfig(location.state, user?.uid),
+    [location.state, user?.uid]
+  );
+
+  return (
+    <PracticeRoomContent
+      key={sessionAttempt}
+      sessionConfig={sessionConfig}
+      onRestartRoom={() => setSessionAttempt((n) => n + 1)}
+    />
+  );
+}

@@ -1,0 +1,242 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --color-canvas: #000000;
+  --color-surface: #0a0a0a;
+  --color-surface-elevated: #141414;
+  --color-border-subtle: #1f1f1f;
+  --color-border-strong: #2e2e2e;
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: #000000;
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #000000;
+    color: #fafafa;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* True pitch-black background — zero glow, zero gradient */
+.bolvex-ambient-bg {
+  background-color: #000000;
+  background-image: none;
+}
+
+/* Clean entrance animations (no glow) */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes panelFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.985) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes drawerSlideIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-panel-in {
+  animation: panelFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-drawer-in {
+  animation: drawerSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stagger-1 {
+  animation-delay: 50ms;
+}
+
+.stagger-2 {
+  animation-delay: 100ms;
+}
+
+.stagger-3 {
+  animation-delay: 150ms;
+}
+
+.stagger-4 {
+  animation-delay: 200ms;
+}
+
+/* Subtle flat dark card hover (border shift only, no neon glow) */
+.dashboard-card {
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+
+.dashboard-card:hover {
+  border-color: #303030;
+}
+
+/* Clean flat primary CTA (no neon glow) */
+.btn-cta-glow {
+  box-shadow: none;
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease;
+}
+
+.btn-cta-glow:hover {
+  box-shadow: none;
+  transform: translateY(-1px);
+}
+
+.btn-cta-glow:active {
+  transform: translateY(0);
+}
+
+/* Liquid Glass button surfaces — CSS counterpart matching Originkit shader
+   (bevelled Fresnel rim, studio softbox sheen, subtle chromatic edge, zero neon outer glow) */
+.liquid-glass-btn,
+.liquid-glass-btn-primary,
+.liquid-glass-btn-danger {
+  position: relative;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 150ms ease,
+    color 150ms ease;
+}
+
+.liquid-glass-btn {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.05) 48%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    inset 1px 0 0 rgba(190, 215, 255, 0.12),
+    inset -1px 0 0 rgba(255, 200, 210, 0.1);
+}
+
+.liquid-glass-btn:hover:not(:disabled) {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    rgba(255, 255, 255, 0.12) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.36);
+}
+
+.liquid-glass-btn-primary {
+  background: linear-gradient(
+    180deg,
+    rgba(59, 130, 246, 0.52) 0%,
+    rgba(29, 78, 216, 0.38) 52%,
+    rgba(30, 58, 138, 0.48) 100%
+  );
+  border: 1px solid rgba(147, 197, 253, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.45),
+    inset 1px 0 0 rgba(191, 219, 254, 0.2),
+    inset -1px 0 0 rgba(196, 181, 253, 0.16);
+}
+
+.liquid-glass-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(
+    180deg,
+    rgba(59, 130, 246, 0.64) 0%,
+    rgba(37, 99, 235, 0.48) 52%,
+    rgba(30, 64, 175, 0.56) 100%
+  );
+  border-color: rgba(191, 219, 254, 0.6);
+}
+
+.liquid-glass-btn-danger {
+  background: linear-gradient(
+    180deg,
+    rgba(239, 68, 68, 0.36) 0%,
+    rgba(153, 27, 27, 0.26) 52%,
+    rgba(127, 29, 29, 0.36) 100%
+  );
+  border: 1px solid rgba(252, 165, 165, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 230, 0.38),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+}
+
+.liquid-glass-btn-danger:hover:not(:disabled) {
+  background: linear-gradient(
+    180deg,
+    rgba(239, 68, 68, 0.48) 0%,
+    rgba(185, 28, 28, 0.36) 52%,
+    rgba(153, 27, 27, 0.44) 100%
+  );
+  border-color: rgba(254, 202, 202, 0.52);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-panel-in,
+  .animate-drawer-in {
+    animation: none;
+  }
+
+  .dashboard-card,
+  .btn-cta-glow,
+  .liquid-glass-btn,
+  .liquid-glass-btn-primary,
+  .liquid-glass-btn-danger {
+    transition: none;
+  }
+}
