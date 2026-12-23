@@ -2,7 +2,6 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { env } from './config/env.js';
-import { isDatabaseReady } from './config/db.js';
 import { isFirebaseAdminConfigured } from './config/firebaseAdmin.js';
 import studentRoutes from './routes/studentRoutes.js';
 
@@ -46,11 +45,19 @@ app.use(cors(corsOptions));
 app.options('/{*splat}', cors(corsOptions));
 app.use(express.json({ limit: '64kb' }));
 
+app.get('/', (_req, res) => {
+  res.json({
+    status: 'ok',
+    service: 'bolvex-api',
+    health: '/api/health',
+  });
+});
+
 app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
     service: 'bolvex-api',
-    databaseConnected: isDatabaseReady(),
+    authMode: 'firebase',
     firebaseAdminConfigured: isFirebaseAdminConfigured(),
   });
 });

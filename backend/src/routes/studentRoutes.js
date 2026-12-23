@@ -1,7 +1,5 @@
 import { Router } from 'express';
-import { isDatabaseReady } from '../config/db.js';
 import { requireAuth } from '../middleware/requireAuth.js';
-import { Student } from '../models/Student.js';
 import {
   practiceConfigSchema,
   updateProfileSchema,
@@ -12,136 +10,71 @@ const router = Router();
 // Every route below requires a valid Firebase ID token and scopes strictly to req.user.uid
 router.use(requireAuth);
 
-function requireDatabase(req, res, next) {
-  if (!isDatabaseReady()) {
-    return res.status(503).json({
-      error: 'Database is not connected on the server.',
-      code: 'DATABASE_UNAVAILABLE',
-    });
-  }
-  return next();
-}
-
-async function getOrCreateStudent(authUser) {
-  return Student.findOneAndUpdate(
-    { firebaseUid: authUser.uid },
-    {
-      $setOnInsert: {
-        firebaseUid: authUser.uid,
-        email: authUser.email,
-        fullName: authUser.name,
-      },
+// GET /api/me — Authenticated student overview backed by Firebase Auth (no MongoDB required)
+router.get('/', (req, res) => {
+  return res.json({
+    profile: {
+      uid: req.user.uid,
+      fullName: req.user.name,
+      email: req.user.email,
+      emailVerified: req.user.emailVerified,
     },
-    {
-      new: true,
-      upsert: true,
-      setDefaultsOnInsert: true,
-    }
-  ).lean();
-}
+    // Null tells the frontend to preserve its per-UID localStorage practice preferences
+    practiceConfig: null,
+    performance: {
+      totalSessions: 0,
+      totalPracticeMinutes: 0,
+      lastPracticeDate: null,
+      overallProgress: null,
+    },
+    storage: 'client',
+  });
+});
 
-// GET /api/me — Authenticated student overview (profile, empty/real performance, saved config)
-router.get('/', requireDatabase, async (req, res, next) => {
-  try {
-    const student = await getOrCreateStudent(req.user);
-
-    return res.json({
-      profile: {
-        fullName: student.fullName || req.user.name,
-        email: student.email || req.user.email,
-        emailVerified: req.user.emailVerified,
-        createdAt: student.createdAt,
-      },
-      practiceConfig: student.practiceConfig,
-      performance: {
-        totalSessions: student.performance?.totalSessions ?? 0,
-        totalPracticeMinutes: student.performance?.totalPracticeMinutes ?? 0,
-        lastPracticeDate: student.performance?.lastPracticeDate ?? null,
-        overallProgress: student.performance?.overallProgress ?? null,
-      },
+// PUT /api/me/profile — Validate display name updates (persisted client-side via Firebase Auth)
+router.put('/profile', (req, res) => {
+  const parsed = updateProfileSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: parsed.error.issues[0]?.message || 'Invalid profile data.',
+      code: 'VALIDATION_ERROR',
     });
-  } catch (error) {
-    return next(error);
   }
+
+  return res.json({
+    profile: {
+      uid: req.user.uid,
+      fullName: parsed.data.fullName,
+      email: req.user.email,
+    },
+  });
 });
 
-// PUT /api/me/profile — Update authenticated student's display name
-router.put('/profile', requireDatabase, async (req, res, next) => {
-  try {
-    const parsed = updateProfileSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({
-        error: parsed.error.issues[0]?.message || 'Invalid profile data.',
-        code: 'VALIDATION_ERROR',
-      });
-    }
+// GET /api/me/preferences — Preferences are stored per Firebase UID in localStorage for now
+router.get('/preferences', (_req, res) => {
+  return res.json({
+    practiceConfig: null,
+    storage: 'client',
+  });
+});
 
-    const student = await Student.findOneAndUpdate(
-      { firebaseUid: req.user.uid },
-      {
-        $set: { fullName: parsed.data.fullName },
-        $setOnInsert: {
-          firebaseUid: req.user.uid,
-          email: req.user.email,
-        },
-      },
-      { new: true, upsert: true, setDefaultsOnInsert: true }
-    ).lean();
-
-    return res.json({
-      profile: {
-        fullName: student.fullName,
-        email: student.email,
-      },
+// PUT /api/me/preferences — Validate practice config payload without requiring MongoDB
+router.put('/preferences', (req, res) => {
+  const parsed = practiceConfigSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: parsed.error.issues[0]?.message || 'Invalid practice configuration.',
+      code: 'VALIDATION_ERROR',
     });
-  } catch (error) {
-    return next(error);
   }
-});
 
-// GET /api/me/preferences — Load authenticated student's saved practice config
-router.get('/preferences', requireDatabase, async (req, res, next) => {
-  try {
-    const student = await getOrCreateStudent(req.user);
-    return res.json({ practiceConfig: student.practiceConfig });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-// PUT /api/me/preferences — Persist authenticated student's practice config
-router.put('/preferences', requireDatabase, async (req, res, next) => {
-  try {
-    const parsed = practiceConfigSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({
-        error: parsed.error.issues[0]?.message || 'Invalid practice configuration.',
-        code: 'VALIDATION_ERROR',
-      });
-    }
-
-    const student = await Student.findOneAndUpdate(
-      { firebaseUid: req.user.uid },
-      {
-        $set: {
-          practiceConfig: {
-            ...parsed.data,
-            customTopic: parsed.data.customTopic.trim(),
-          },
-        },
-        $setOnInsert: {
-          firebaseUid: req.user.uid,
-          email: req.user.email,
-          fullName: req.user.name,
-        },
-      },
-      { new: true, upsert: true, setDefaultsOnInsert: true }
-    ).lean();
-
-    return res.json({ practiceConfig: student.practiceConfig });
-  } catch (error) {
-    return next(error);
-  }
+  return res.json({
+    practiceConfig: {
+      ...parsed.data,
+      customTopic: parsed.data.customTopic.trim(),
+    },
+    storage: 'client',
+  });
 });
 
 export default router;
