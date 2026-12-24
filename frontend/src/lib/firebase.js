@@ -58,6 +58,8 @@ export function getFirebaseErrorMessage(error) {
     'auth/popup-closed-by-user': 'Google sign-in was cancelled before completing.',
     'auth/cancelled-popup-request': 'Google sign-in was cancelled before completing.',
     'auth/popup-blocked': 'Your browser blocked the sign-in popup. Allow popups for this site and try again.',
+    'auth/unauthorized-domain':
+      'This site is not authorized for Firebase Authentication. Add its hostname in Firebase Console → Authentication → Settings → Authorized domains.',
     'auth/operation-not-allowed':
       'Google sign-in is not enabled yet. Turn it on in Firebase Console → Authentication → Sign-in method → Google.',
     'auth/account-exists-with-different-credential':
@@ -65,8 +67,9 @@ export function getFirebaseErrorMessage(error) {
     'auth/requires-recent-login': 'For your security, please sign out and sign in again to complete this action.',
   };
 
-  return (
-    messages[code] ||
-    'Unable to complete the request right now. Please try again.'
-  );
+  if (messages[code]) return messages[code];
+  if (code) {
+    return `Unable to complete the request right now (Firebase error: ${code}). Please try again.`;
+  }
+  return 'Unable to complete the request right now. Please try again.';
 }
