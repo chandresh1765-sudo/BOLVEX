@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { LiquidGlassButton } from '../components/LiquidGlassButton';
+import { ThemeToggleButton } from '../components/ThemeToggleButton';
 import { useAuth } from '../context/AuthContext';
 import { getFirebaseErrorMessage } from '../lib/firebase';
 import {
@@ -45,12 +46,12 @@ function GoogleMark() {
 }
 
 const INPUT_BASE =
-  'w-full rounded-lg border bg-[#0A0A0A] px-4 py-3 text-base text-[#FAFAFA] placeholder:text-[#71717A] transition-all duration-150 focus:outline-none focus:ring-2';
+  'w-full rounded-lg border bg-[var(--surface)] px-4 py-3 text-base text-[var(--text-primary)] placeholder:text-[var(--text-subtle)] transition-all duration-150 focus:outline-none focus:ring-2';
 
 function inputBorderClasses(hasError) {
   return hasError
-    ? 'border-[#EF4444] focus:border-[#EF4444] focus:ring-[#EF4444]/20'
-    : 'border-[#262626] hover:border-[#404040] focus:border-[#3B82F6] focus:ring-[#2563EB]/25';
+    ? 'border-[var(--danger-strong)] focus:border-[var(--danger-strong)] focus:ring-[var(--danger-strong)]/20'
+    : 'border-[var(--border-control)] hover:border-[var(--border-hover)] focus:border-[#3B82F6] focus:ring-[#2563EB]/25';
 }
 
 export function AuthPage() {
@@ -80,6 +81,65 @@ export function AuthPage() {
   const [formSuccess, setFormSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
+
+  const cardRef = useRef(null);
+
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card || typeof window === 'undefined') return undefined;
+
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const PROXIMITY_PX = 260;
+
+    const resetCard = () => {
+      card.style.setProperty('--proximity', '0');
+      card.style.setProperty('--rx', '0deg');
+      card.style.setProperty('--ry', '0deg');
+    };
+
+    const handlePointerMove = (e) => {
+      if (e.pointerType === 'touch') return;
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      // Shortest distance from pointer to the card rectangle (0 when inside)
+      const dx = Math.max(rect.left - e.clientX, 0, e.clientX - rect.right);
+      const dy = Math.max(rect.top - e.clientY, 0, e.clientY - rect.bottom);
+      const dist = Math.hypot(dx, dy);
+
+      card.style.setProperty('--mx', `${x}px`);
+      card.style.setProperty('--my', `${y}px`);
+
+      if (dist > PROXIMITY_PX) {
+        resetCard();
+        return;
+      }
+
+      const proximity = Math.max(0, Math.min(1, 1 - dist / PROXIMITY_PX));
+      card.style.setProperty('--proximity', proximity.toFixed(3));
+
+      if (!prefersReduced) {
+        // Gentle micro-tilt only when inside/very close to the card
+        const inside = dist === 0;
+        const normX = Math.max(-1, Math.min(1, (x / Math.max(rect.width, 1)) * 2 - 1));
+        const normY = Math.max(-1, Math.min(1, (y / Math.max(rect.height, 1)) * 2 - 1));
+        const tiltStrength = inside ? 2.4 : proximity * 1.4;
+        card.style.setProperty('--rx', `${(-normY * tiltStrength).toFixed(2)}deg`);
+        card.style.setProperty('--ry', `${(normX * tiltStrength).toFixed(2)}deg`);
+      }
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    document.addEventListener('mouseleave', resetCard);
+    window.addEventListener('blur', resetCard);
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      document.removeEventListener('mouseleave', resetCard);
+      window.removeEventListener('blur', resetCard);
+    };
+  }, []);
 
   if (!loading && user) {
     return <Navigate to="/dashboard" replace />;
@@ -191,11 +251,15 @@ export function AuthPage() {
 
   return (
     <div className="bolvex-ambient-bg min-h-screen flex flex-col justify-between px-5 py-12 sm:px-8">
+      <div className="fixed right-4 top-4 z-40 sm:right-6 sm:top-6">
+        <ThemeToggleButton />
+      </div>
+
       <main className="my-auto flex flex-col items-center">
         {/* Larger BOLVEX Brand & Slogan */}
         <header className="animate-fade-up mb-9 flex flex-col items-center text-center">
           <BrandLogo variant="dark" size="xl" />
-          <p className="mt-4 text-base sm:text-lg font-medium tracking-[-0.01em] text-[#D4D4D8]">
+          <p className="mt-4 text-base sm:text-lg font-medium tracking-[-0.01em] text-[var(--text-body)]">
             <span>Speak better</span>
             <span className="mx-2.5 text-[#3B82F6]" aria-hidden="true">
               •
@@ -208,20 +272,24 @@ export function AuthPage() {
           </p>
         </header>
 
-        {/* Larger Dark Auth Card */}
-        <div className="animate-fade-up stagger-1 w-full max-w-[468px] rounded-xl border border-[#1F1F1F] bg-[#0A0A0A] p-7 sm:p-9 backdrop-blur-sm dashboard-card">
+        {/* Auth Card with cursor proximity border spotlight & micro-tilt */}
+        <div className="animate-fade-up stagger-1 w-full max-w-[468px]">
+          <div
+            ref={cardRef}
+            className="auth-proximity-card rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-7 sm:p-9"
+          >
           {mode === 'forgot' ? (
             <button
               type="button"
               onClick={() => switchMode('login')}
-              className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-[#A1A1AA] hover:text-[#FAFAFA] transition-colors"
+              className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back to sign in
             </button>
           ) : (
             <div
-              className="mb-6 grid grid-cols-2 rounded-lg border border-[#1F1F1F] bg-black p-1"
+              className="mb-6 grid grid-cols-2 rounded-lg border border-[var(--border-subtle)] bg-black p-1"
               role="tablist"
               aria-label="Authentication mode"
             >
@@ -232,8 +300,8 @@ export function AuthPage() {
                 onClick={() => switchMode('login')}
                 className={`rounded-md px-4 py-2.5 text-sm font-medium transition-all duration-150 ${
                   mode === 'login'
-                    ? 'bg-[#171717] text-[#FAFAFA] shadow-sm border border-[#2A2A2A]'
-                    : 'text-[#A1A1AA] hover:text-[#E4E4E7] border border-transparent'
+                    ? 'bg-[var(--surface-hover)] text-[var(--text-primary)] shadow-sm border border-[var(--border-strong)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)] border border-transparent'
                 }`}
               >
                 Sign in
@@ -245,8 +313,8 @@ export function AuthPage() {
                 onClick={() => switchMode('signup')}
                 className={`rounded-md px-4 py-2.5 text-sm font-medium transition-all duration-150 ${
                   mode === 'signup'
-                    ? 'bg-[#171717] text-[#FAFAFA] shadow-sm border border-[#2A2A2A]'
-                    : 'text-[#A1A1AA] hover:text-[#E4E4E7] border border-transparent'
+                    ? 'bg-[var(--surface-hover)] text-[var(--text-primary)] shadow-sm border border-[var(--border-strong)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)] border border-transparent'
                 }`}
               >
                 Create account
@@ -255,35 +323,35 @@ export function AuthPage() {
           )}
 
           <div className="mb-6">
-            <h1 className="text-2xl font-semibold tracking-[-0.025em] text-[#FAFAFA]">
+            <h1 className="text-2xl font-semibold tracking-[-0.025em] text-[var(--text-primary)]">
               {headingCopy.title}
             </h1>
             {headingCopy.subtitle && (
-              <p className="mt-1.5 text-sm text-[#A1A1AA]">{headingCopy.subtitle}</p>
+              <p className="mt-1.5 text-sm text-[var(--text-muted)]">{headingCopy.subtitle}</p>
             )}
           </div>
 
           {!isFirebaseConfigured && (
             <div
-              className="mb-5 rounded-lg border border-[#92400E]/60 bg-[#451A03]/45 px-4 py-3 text-sm text-[#FDE68A]"
+              className="mb-5 rounded-lg border border-[var(--warning-border)]/60 bg-[var(--warning-bg)]/45 px-4 py-3 text-sm text-[var(--warning-text)]"
               role="alert"
             >
               <div className="flex items-start gap-2.5">
                 <AlertCircle
-                  className="h-4.5 w-4.5 shrink-0 mt-0.5 text-[#FBBF24]"
+                  className="h-4.5 w-4.5 shrink-0 mt-0.5 text-[var(--warning-icon)]"
                   aria-hidden="true"
                 />
                 <div className="space-y-1">
-                  <p className="font-medium text-[#FEF3C7]">
+                  <p className="font-medium text-[var(--warning-text)]">
                     Firebase Authentication is not configured
                   </p>
-                  <p className="text-xs leading-relaxed text-[#FDE68A]/90">
+                  <p className="text-xs leading-relaxed text-[var(--warning-text)]/90">
                     Copy{' '}
-                    <code className="rounded bg-[#78350F]/60 px-1 py-0.5 font-mono text-[11px]">
+                    <code className="rounded bg-[var(--warning-border)]/60 px-1 py-0.5 font-mono text-[11px]">
                       frontend/.env.example
                     </code>{' '}
                     to{' '}
-                    <code className="rounded bg-[#78350F]/60 px-1 py-0.5 font-mono text-[11px]">
+                    <code className="rounded bg-[var(--warning-border)]/60 px-1 py-0.5 font-mono text-[11px]">
                       frontend/.env
                     </code>{' '}
                     and set:{' '}
@@ -299,11 +367,11 @@ export function AuthPage() {
 
           {formError && (
             <div
-              className="mb-5 flex items-start gap-2.5 rounded-lg border border-[#991B1B]/60 bg-[#450A0A]/50 px-4 py-3 text-sm text-[#FCA5A5]"
+              className="mb-5 flex items-start gap-2.5 rounded-lg border border-[var(--danger-border)]/60 bg-[var(--danger-bg)]/50 px-4 py-3 text-sm text-[var(--danger-text)]"
               role="alert"
             >
               <AlertCircle
-                className="h-4.5 w-4.5 shrink-0 mt-0.5 text-[#F87171]"
+                className="h-4.5 w-4.5 shrink-0 mt-0.5 text-[var(--danger-strong)]"
                 aria-hidden="true"
               />
               <span className="leading-relaxed">{formError}</span>
@@ -312,11 +380,11 @@ export function AuthPage() {
 
           {formSuccess && (
             <div
-              className="mb-5 flex items-start gap-2.5 rounded-lg border border-[#166534]/60 bg-[#052E16]/50 px-4 py-3 text-sm text-[#86EFAC]"
+              className="mb-5 flex items-start gap-2.5 rounded-lg border border-[var(--success-border)]/60 bg-[var(--success-bg)]/50 px-4 py-3 text-sm text-[var(--success-text)]"
               role="status"
             >
               <CheckCircle2
-                className="h-4.5 w-4.5 shrink-0 mt-0.5 text-[#4ADE80]"
+                className="h-4.5 w-4.5 shrink-0 mt-0.5 text-[var(--success-text)]"
                 aria-hidden="true"
               />
               <span className="leading-relaxed">{formSuccess}</span>
@@ -328,7 +396,7 @@ export function AuthPage() {
               <div>
                 <label
                   htmlFor="full-name"
-                  className="mb-2 block text-sm font-medium text-[#E4E4E7]"
+                  className="mb-2 block text-sm font-medium text-[var(--text-secondary)]"
                 >
                   Full name
                 </label>
@@ -349,7 +417,7 @@ export function AuthPage() {
                   className={`${INPUT_BASE} ${inputBorderClasses(Boolean(fieldErrors.fullName))}`}
                 />
                 {fieldErrors.fullName && (
-                  <p id="full-name-error" className="mt-1.5 text-xs text-[#F87171]">
+                  <p id="full-name-error" className="mt-1.5 text-xs text-[var(--danger-strong)]">
                     {fieldErrors.fullName}
                   </p>
                 )}
@@ -359,7 +427,7 @@ export function AuthPage() {
             <div>
               <label
                 htmlFor="email"
-                className="mb-2 block text-sm font-medium text-[#E4E4E7]"
+                className="mb-2 block text-sm font-medium text-[var(--text-secondary)]"
               >
                 Email address
               </label>
@@ -380,7 +448,7 @@ export function AuthPage() {
                 className={`${INPUT_BASE} ${inputBorderClasses(Boolean(fieldErrors.email))}`}
               />
               {fieldErrors.email && (
-                <p id="email-error" className="mt-1.5 text-xs text-[#F87171]">
+                <p id="email-error" className="mt-1.5 text-xs text-[var(--danger-strong)]">
                   {fieldErrors.email}
                 </p>
               )}
@@ -391,7 +459,7 @@ export function AuthPage() {
                 <div className="mb-2 flex items-center justify-between">
                   <label
                     htmlFor="password"
-                    className="block text-sm font-medium text-[#E4E4E7]"
+                    className="block text-sm font-medium text-[var(--text-secondary)]"
                   >
                     Password
                   </label>
@@ -399,7 +467,7 @@ export function AuthPage() {
                     <button
                       type="button"
                       onClick={() => switchMode('forgot')}
-                      className="text-sm font-medium text-[#60A5FA] hover:text-[#93C5FD] transition-colors"
+                      className="text-sm font-medium text-[var(--accent-link)] hover:text-[var(--accent-text)] transition-colors"
                     >
                       Forgot password?
                     </button>
@@ -429,7 +497,7 @@ export function AuthPage() {
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute inset-y-0 right-0 flex items-center px-3.5 text-[#A1A1AA] hover:text-[#FAFAFA] transition-colors"
+                    className="absolute inset-y-0 right-0 flex items-center px-3.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
                   >
                     {showPassword ? (
                       <EyeOff className="h-5 w-5" aria-hidden="true" />
@@ -439,7 +507,7 @@ export function AuthPage() {
                   </button>
                 </div>
                 {fieldErrors.password && (
-                  <p id="password-error" className="mt-1.5 text-xs text-[#F87171]">
+                  <p id="password-error" className="mt-1.5 text-xs text-[var(--danger-strong)]">
                     {fieldErrors.password}
                   </p>
                 )}
@@ -450,7 +518,7 @@ export function AuthPage() {
                       <li
                         key={req.id}
                         className={`flex items-center gap-2 text-xs ${
-                          req.met ? 'text-[#4ADE80]' : 'text-[#A1A1AA]'
+                          req.met ? 'text-[var(--success-text)]' : 'text-[var(--text-muted)]'
                         }`}
                       >
                         <Check
@@ -471,7 +539,7 @@ export function AuthPage() {
               <div>
                 <label
                   htmlFor="confirm-password"
-                  className="mb-2 block text-sm font-medium text-[#E4E4E7]"
+                  className="mb-2 block text-sm font-medium text-[var(--text-secondary)]"
                 >
                   Confirm password
                 </label>
@@ -504,7 +572,7 @@ export function AuthPage() {
                         ? 'Hide confirm password'
                         : 'Show confirm password'
                     }
-                    className="absolute inset-y-0 right-0 flex items-center px-3.5 text-[#A1A1AA] hover:text-[#FAFAFA] transition-colors"
+                    className="absolute inset-y-0 right-0 flex items-center px-3.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
                   >
                     {showConfirmPassword ? (
                       <EyeOff className="h-5 w-5" aria-hidden="true" />
@@ -516,7 +584,7 @@ export function AuthPage() {
                 {fieldErrors.confirmPassword && (
                   <p
                     id="confirm-password-error"
-                    className="mt-1.5 text-xs text-[#F87171]"
+                    className="mt-1.5 text-xs text-[var(--danger-strong)]"
                   >
                     {fieldErrors.confirmPassword}
                   </p>
@@ -553,11 +621,11 @@ export function AuthPage() {
           {mode !== 'forgot' && isGoogleAuthEnabled && (
             <>
               <div className="my-6 flex items-center gap-3.5">
-                <div className="h-px flex-1 bg-[#171717]" />
-                <span className="text-xs font-medium uppercase tracking-wider text-[#71717A]">
+                <div className="h-px flex-1 bg-[var(--surface-hover)]" />
+                <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-subtle)]">
                   or
                 </span>
-                <div className="h-px flex-1 bg-[#171717]" />
+                <div className="h-px flex-1 bg-[var(--surface-hover)]" />
               </div>
 
               <LiquidGlassButton
@@ -567,11 +635,11 @@ export function AuthPage() {
                 contentClassName="gap-3"
                 onClick={handleGoogleSignIn}
                 disabled={busy}
-                className="w-full px-4 py-3 text-base font-medium text-[#FAFAFA]"
+                className="w-full px-4 py-3 text-base font-medium text-[var(--text-primary)]"
               >
                 {googleSubmitting ? (
                   <Loader2
-                    className="h-5 w-5 animate-spin text-[#A1A1AA]"
+                    className="h-5 w-5 animate-spin text-[var(--text-muted)]"
                     aria-hidden="true"
                   />
                 ) : (
@@ -584,14 +652,14 @@ export function AuthPage() {
             </>
           )}
 
-          <div className="mt-6 border-t border-[#1F1F1F] pt-5 text-center text-sm text-[#A1A1AA]">
+          <div className="mt-6 border-t border-[var(--border-subtle)] pt-5 text-center text-sm text-[var(--text-muted)]">
             {mode === 'login' ? (
               <>
                 New to BOLVEX?{' '}
                 <button
                   type="button"
                   onClick={() => switchMode('signup')}
-                  className="font-medium text-[#60A5FA] hover:text-[#93C5FD] transition-colors"
+                  className="font-medium text-[var(--accent-link)] hover:text-[var(--accent-text)] transition-colors"
                 >
                   Create an account
                 </button>
@@ -602,7 +670,7 @@ export function AuthPage() {
                 <button
                   type="button"
                   onClick={() => switchMode('login')}
-                  className="font-medium text-[#60A5FA] hover:text-[#93C5FD] transition-colors"
+                  className="font-medium text-[var(--accent-link)] hover:text-[var(--accent-text)] transition-colors"
                 >
                   Sign in
                 </button>
@@ -613,7 +681,7 @@ export function AuthPage() {
                 <button
                   type="button"
                   onClick={() => switchMode('login')}
-                  className="font-medium text-[#60A5FA] hover:text-[#93C5FD] transition-colors"
+                  className="font-medium text-[var(--accent-link)] hover:text-[var(--accent-text)] transition-colors"
                 >
                   Return to sign in
                 </button>
@@ -621,9 +689,10 @@ export function AuthPage() {
             )}
           </div>
         </div>
+        </div>
       </main>
 
-      <footer className="animate-fade-up stagger-2 mt-10 text-center text-xs text-[#71717A]">
+      <footer className="animate-fade-up stagger-2 mt-10 text-center text-xs text-[var(--text-subtle)]">
         © {new Date().getFullYear()} BOLVEX · AI Communication &amp; Presentation Coach
       </footer>
     </div>

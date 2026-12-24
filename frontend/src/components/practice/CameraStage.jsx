@@ -38,10 +38,10 @@ export function CameraStage({
   return (
     <section
       aria-label="Live camera preview"
-      className="dashboard-card overflow-hidden rounded-xl border border-[#1F1F1F] bg-black"
+      className="dashboard-card overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-black"
     >
       {/* 16:9 Stage */}
-      <div className="relative aspect-video w-full overflow-hidden bg-[#0A0A0A]">
+      <div className="relative aspect-video w-full overflow-hidden bg-[var(--surface)]">
         {/* Video element kept mounted so ref binding never drops the stream */}
         <video
           ref={media.bindVideoElement}
@@ -75,12 +75,12 @@ export function CameraStage({
         {isStreaming && sessionPhase !== 'ready' && (
           <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 bg-gradient-to-b from-black/80 via-black/30 to-transparent px-4 py-3">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-[#2A2A2A] bg-[#0A0A0A]/90 px-2.5 py-1 text-[11px] font-medium text-[#FAFAFA] backdrop-blur-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)]/90 px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] backdrop-blur-sm">
                 <span
                   className={`h-2 w-2 rounded-full ${
                     sessionPhase === 'paused'
-                      ? 'bg-[#F59E0B]'
-                      : 'bg-[#22C55E] animate-pulse'
+                      ? 'bg-[var(--warning-icon)]'
+                      : 'bg-[var(--success-text)] animate-pulse'
                   }`}
                   aria-hidden="true"
                 />
@@ -88,15 +88,15 @@ export function CameraStage({
               </span>
 
               {visionModelState === 'loading' && (
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#2A2A2A] bg-[#0A0A0A]/90 px-2.5 py-1 text-[11px] text-[#D4D4D8] backdrop-blur-sm">
-                  <Loader2 className="h-3 w-3 animate-spin text-[#60A5FA]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)]/90 px-2.5 py-1 text-[11px] text-[var(--text-body)] backdrop-blur-sm">
+                  <Loader2 className="h-3 w-3 animate-spin text-[var(--accent-link)]" aria-hidden="true" />
                   Loading vision analysis...
                 </span>
               )}
             </div>
 
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#2A2A2A] bg-[#0A0A0A] px-2.5 py-1 text-[11px] text-[#D4D4D8] backdrop-blur-sm">
-              <ShieldCheck className="h-3 w-3 text-[#60A5FA]" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1 text-[11px] text-[var(--text-body)] backdrop-blur-sm">
+              <ShieldCheck className="h-3 w-3 text-[var(--accent-link)]" aria-hidden="true" />
               Local only · Not recorded
             </span>
           </div>
@@ -104,16 +104,16 @@ export function CameraStage({
 
         {/* Camera off / audio-only state */}
         {isStreaming && !showLiveVideo && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0A0A0A] px-6 text-center">
-            <span className="flex h-16 w-16 items-center justify-center rounded-xl border border-[#2E2E2E] bg-[#141414] text-lg font-semibold text-[#93C5FD]">
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-[var(--surface)] px-6 text-center">
+            <span className="flex h-16 w-16 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] text-lg font-semibold text-[var(--accent-text)]">
               {initials}
             </span>
-            <p className="mt-4 text-sm font-medium text-[#FAFAFA]">
+            <p className="mt-4 text-sm font-medium text-[var(--text-primary)]">
               {media.status === 'audio_only'
                 ? 'Audio-only practice mode'
                 : 'Camera is turned off'}
             </p>
-            <p className="mt-1 max-w-sm text-xs text-[#A1A1AA]">
+            <p className="mt-1 max-w-sm text-xs text-[var(--text-muted)]">
               {media.status === 'audio_only'
                 ? 'Voice & speech monitoring remains active using your microphone.'
                 : 'Turn your camera back on below to resume visual monitoring.'}
@@ -124,15 +124,15 @@ export function CameraStage({
         {/* Pre-session consent overlay — camera requested ONLY after explicit click */}
         {sessionPhase === 'ready' && media.status === 'idle' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/95 px-6 text-center">
-            <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-[#2E2E2E] bg-[#141414] text-[#60A5FA]">
+            <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[var(--accent-link)]">
               <Camera className="h-6 w-6" aria-hidden="true" />
             </span>
-            <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#FAFAFA]">
+            <h2 className="text-lg font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
               Ready to begin your practice session
             </h2>
-            <p className="mt-2 max-w-md text-sm leading-relaxed text-[#A1A1AA]">
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-[var(--text-muted)]">
               Your camera and microphone will be used locally for live feedback
-              across <span className="text-[#E4E4E7] font-medium">{selectedCount} selected {selectedCount === 1 ? 'skill' : 'skills'}</span> ({durationMinutes} min).
+              across <span className="text-[var(--text-secondary)] font-medium">{selectedCount} selected {selectedCount === 1 ? 'skill' : 'skills'}</span> ({durationMinutes} min).
               Nothing is recorded or uploaded.
             </p>
             <LiquidGlassButton
@@ -151,11 +151,11 @@ export function CameraStage({
         {/* Requesting permission state */}
         {media.status === 'requesting' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/95 px-6 text-center">
-            <Loader2 className="h-7 w-7 animate-spin text-[#60A5FA]" aria-hidden="true" />
-            <p className="mt-4 text-sm font-medium text-[#FAFAFA]">
+            <Loader2 className="h-7 w-7 animate-spin text-[var(--accent-link)]" aria-hidden="true" />
+            <p className="mt-4 text-sm font-medium text-[var(--text-primary)]">
               Waiting for camera &amp; microphone permission...
             </p>
-            <p className="mt-1 text-xs text-[#A1A1AA]">
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
               Click &ldquo;Allow&rdquo; in your browser prompt to start the preview.
             </p>
           </div>
@@ -164,13 +164,13 @@ export function CameraStage({
         {/* Permission / hardware error fallback */}
         {media.status === 'error' && media.error && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/95 px-6 text-center">
-            <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-[#991B1B]/60 bg-[#450A0A]/60 text-[#F87171]">
+            <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--danger-border)]/60 bg-[var(--danger-bg)]/60 text-[var(--danger-strong)]">
               <AlertCircle className="h-6 w-6" aria-hidden="true" />
             </span>
-            <h2 className="text-base font-semibold text-[#FAFAFA]">
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
               {media.error.title}
             </h2>
-            <p className="mt-2 max-w-md text-xs leading-relaxed text-[#A1A1AA]">
+            <p className="mt-2 max-w-md text-xs leading-relaxed text-[var(--text-muted)]">
               {media.error.message}
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
@@ -189,7 +189,7 @@ export function CameraStage({
                 useWebGL={false}
                 borderRadius={8}
                 onClick={onContinueAudioOnly}
-                className="px-4 py-2 text-xs font-medium text-[#FAFAFA]"
+                className="px-4 py-2 text-xs font-medium text-[var(--text-primary)]"
               >
                 Try microphone only
               </LiquidGlassButton>
@@ -200,14 +200,14 @@ export function CameraStage({
 
       {/* Inline non-blocking notice if video failed and fell back to audio */}
       {media.status === 'audio_only' && media.error?.code === 'video_missing' && (
-        <div className="flex items-center gap-2 border-t border-[#92400E]/50 bg-[#451A03]/40 px-4 py-2 text-xs text-[#FDE68A]">
-          <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+        <div className="flex items-center gap-2 border-t border-[var(--warning-border)]/50 bg-[var(--warning-bg)]/40 px-4 py-2 text-xs text-[var(--warning-text)]">
+          <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[var(--warning-icon)]" aria-hidden="true" />
           <span>{media.error.title}. {media.error.message}</span>
         </div>
       )}
 
       {/* Control bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#1F1F1F] bg-[#0A0A0A] px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--surface)] px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2">
           <LiquidGlassButton
             type="button"
@@ -218,7 +218,7 @@ export function CameraStage({
             disabled={!media.hasVideoTrack}
             aria-label={media.cameraEnabled ? 'Turn camera off' : 'Turn camera on'}
             contentClassName="gap-1.5"
-            className="px-3 py-2 text-xs font-medium text-[#FAFAFA]"
+            className="px-3 py-2 text-xs font-medium text-[var(--text-primary)]"
           >
             {media.cameraEnabled ? (
               <Camera className="h-3.5 w-3.5" aria-hidden="true" />
@@ -239,7 +239,7 @@ export function CameraStage({
             disabled={!media.hasAudioTrack}
             aria-label={media.micEnabled ? 'Mute microphone' : 'Unmute microphone'}
             contentClassName="gap-1.5"
-            className="px-3 py-2 text-xs font-medium text-[#FAFAFA]"
+            className="px-3 py-2 text-xs font-medium text-[var(--text-primary)]"
           >
             {media.micEnabled ? (
               <Mic className="h-3.5 w-3.5" aria-hidden="true" />
@@ -261,7 +261,7 @@ export function CameraStage({
             aria-label={showGuide ? 'Hide framing guide' : 'Show framing guide'}
             title="Toggle framing guide"
             contentClassName="gap-1.5"
-            className="px-3 py-2 text-xs font-medium text-[#FAFAFA]"
+            className="px-3 py-2 text-xs font-medium text-[var(--text-primary)]"
           >
             <Scan className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden md:inline">Guide</span>
@@ -278,7 +278,7 @@ export function CameraStage({
                 borderRadius={8}
                 onClick={onTogglePause}
                 contentClassName="gap-1.5"
-                className="px-3 py-2 text-xs font-medium text-[#FAFAFA]"
+                className="px-3 py-2 text-xs font-medium text-[var(--text-primary)]"
               >
                 {sessionPhase === 'paused' ? (
                   <>

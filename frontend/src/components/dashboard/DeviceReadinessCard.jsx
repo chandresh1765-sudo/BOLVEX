@@ -6,34 +6,34 @@ function getStatusMeta(state) {
     case 'granted':
       return {
         label: 'Allowed',
-        dotClass: 'bg-[#22C55E]',
-        textClass: 'text-[#4ADE80]',
+        dotClass: 'bg-[var(--success-text)]',
+        textClass: 'text-[var(--success-text)]',
       };
     case 'denied':
       return {
         label: 'Blocked in browser',
-        dotClass: 'bg-[#EF4444]',
-        textClass: 'text-[#F87171]',
+        dotClass: 'bg-[var(--danger-strong)]',
+        textClass: 'text-[var(--danger-strong)]',
       };
     case 'unavailable':
       return {
         label: 'Not supported',
-        dotClass: 'bg-[#64748B]',
-        textClass: 'text-[#A1A1AA]',
+        dotClass: 'bg-[var(--text-subtle)]',
+        textClass: 'text-[var(--text-muted)]',
       };
     case 'checking':
       return {
         label: 'Checking...',
-        dotClass: 'bg-[#64748B] animate-pulse',
-        textClass: 'text-[#A1A1AA]',
+        dotClass: 'bg-[var(--text-subtle)] animate-pulse',
+        textClass: 'text-[var(--text-muted)]',
       };
     case 'prompt':
     case 'unsupported':
     default:
       return {
         label: 'Not requested yet',
-        dotClass: 'bg-[#64748B]',
-        textClass: 'text-[#D4D4D8]',
+        dotClass: 'bg-[var(--text-subtle)]',
+        textClass: 'text-[var(--text-body)]',
       };
   }
 }
@@ -49,24 +49,24 @@ export function DeviceReadinessCard() {
   return (
     <section
       aria-labelledby="device-readiness-heading"
-      className="animate-fade-up stagger-3 dashboard-card rounded-xl border border-[#1F1F1F] bg-[#0A0A0A] overflow-hidden"
+      className="animate-fade-up stagger-3 dashboard-card rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] overflow-hidden"
     >
-      <div className="border-b border-[#1F1F1F] px-5 py-3.5">
+      <div className="border-b border-[var(--border-subtle)] px-5 py-3.5">
         <h2
           id="device-readiness-heading"
-          className="text-sm font-semibold tracking-[-0.01em] text-[#FAFAFA]"
+          className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]"
         >
           Camera &amp; Microphone
         </h2>
       </div>
 
-      <div className="divide-y divide-[#1F1F1F] px-5">
+      <div className="divide-y divide-[var(--border-subtle)] px-5">
         {devices.map(({ id, label, state, icon: Icon }) => {
           const meta = getStatusMeta(state);
           return (
             <div key={id} className="flex items-center justify-between gap-3 py-3">
-              <span className="flex items-center gap-2.5 text-xs font-medium text-[#E4E4E7]">
-                <Icon className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
+              <span className="flex items-center gap-2.5 text-xs font-medium text-[var(--text-secondary)]">
+                <Icon className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
                 {label}
               </span>
               <span
@@ -83,8 +83,8 @@ export function DeviceReadinessCard() {
         })}
       </div>
 
-      <div className="flex items-start gap-2 border-t border-[#1F1F1F] bg-[#0A0A0A] px-5 py-3 text-[11px] leading-relaxed text-[#A1A1AA]">
-        <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#60A5FA]" aria-hidden="true" />
+      <div className="flex items-start gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface)] px-5 py-3 text-[11px] leading-relaxed text-[var(--text-muted)]">
+        <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-link)]" aria-hidden="true" />
         <p>
           Permissions are not requested on this dashboard. Access will only be
           requested when you start a live practice session.

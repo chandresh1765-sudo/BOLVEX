@@ -20,29 +20,29 @@ function getBadgeClasses(status) {
   switch (status) {
     case 'good':
       return {
-        dot: 'bg-[#22C55E]',
-        text: 'text-[#4ADE80]',
-        border: 'border-[#166534]/50 bg-[#052E16]/30',
+        dot: 'bg-[var(--success-text)]',
+        text: 'text-[var(--success-text)]',
+        border: 'border-[var(--success-border)]/50 bg-[var(--success-bg)]/30',
       };
     case 'warning':
       return {
-        dot: 'bg-[#F59E0B]',
-        text: 'text-[#FCD34D]',
-        border: 'border-[#92400E]/50 bg-[#451A03]/30',
+        dot: 'bg-[var(--warning-icon)]',
+        text: 'text-[var(--warning-strong)]',
+        border: 'border-[var(--warning-border)]/50 bg-[var(--warning-bg)]/30',
       };
     case 'not_detected':
     case 'neutral':
       return {
-        dot: 'bg-[#60A5FA]',
-        text: 'text-[#D4D4D8]',
-        border: 'border-[#1F1F1F] bg-[#0A0A0A]',
+        dot: 'bg-[var(--accent-link)]',
+        text: 'text-[var(--text-body)]',
+        border: 'border-[var(--border-subtle)] bg-[var(--surface)]',
       };
     case 'idle':
     default:
       return {
-        dot: 'bg-[#64748B]',
-        text: 'text-[#A1A1AA]',
-        border: 'border-[#1F1F1F] bg-[#050505]',
+        dot: 'bg-[var(--text-subtle)]',
+        text: 'text-[var(--text-muted)]',
+        border: 'border-[var(--border-subtle)] bg-[var(--surface-muted)]',
       };
   }
 }
@@ -81,23 +81,23 @@ export function LiveFeedbackPanel({
   return (
     <aside
       aria-labelledby="live-feedback-heading"
-      className="dashboard-card rounded-xl border border-[#1F1F1F] bg-[#0A0A0A] overflow-hidden"
+      className="dashboard-card rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] overflow-hidden"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-[#1F1F1F] px-5 py-3.5">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-5 py-3.5">
         <h2
           id="live-feedback-heading"
-          className="text-sm font-semibold tracking-[-0.01em] text-[#FAFAFA]"
+          className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]"
         >
           Live Feedback
         </h2>
-        <span className="rounded border border-[#2A2A2A] bg-[#0A0A0A] px-2 py-0.5 text-[11px] font-medium text-[#D4D4D8] tabular-nums">
+        <span className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-body)] tabular-nums">
           {activeModules.length} active
         </span>
       </div>
 
       {visionModelError && (
-        <div className="flex items-start gap-2 border-b border-[#92400E]/50 bg-[#451A03]/35 px-4 py-2.5 text-[11px] leading-relaxed text-[#FDE68A]">
-          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+        <div className="flex items-start gap-2 border-b border-[var(--warning-border)]/50 bg-[var(--warning-bg)]/35 px-4 py-2.5 text-[11px] leading-relaxed text-[var(--warning-text)]">
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--warning-icon)]" aria-hidden="true" />
           <span>{visionModelError}</span>
         </div>
       )}
@@ -125,8 +125,8 @@ export function LiveFeedbackPanel({
                 className={`rounded-lg border p-3.5 transition-colors duration-200 ${style.border}`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 text-xs font-medium text-[#FAFAFA]">
-                    <Icon className="h-3.5 w-3.5 text-[#60A5FA]" aria-hidden="true" />
+                  <span className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+                    <Icon className="h-3.5 w-3.5 text-[var(--accent-link)]" aria-hidden="true" />
                     Voice &amp; Speech
                   </span>
                   <span
@@ -143,14 +143,14 @@ export function LiveFeedbackPanel({
 
                 {/* Real-time microphone level meter */}
                 <div className="mt-3">
-                  <div className="mb-1 flex items-center justify-between text-[10px] text-[#A1A1AA]">
+                  <div className="mb-1 flex items-center justify-between text-[10px] text-[var(--text-muted)]">
                     <span>Mic level</span>
                     <span className="tabular-nums">{voiceMetrics.level}%</span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#171717]">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-hover)]">
                     <div
                       className={`h-full rounded-full transition-all duration-100 ${
-                        voiceMetrics.isSpeaking ? 'bg-[#22C55E]' : 'bg-[#3B82F6]'
+                        voiceMetrics.isSpeaking ? 'bg-[var(--success-text)]' : 'bg-[#3B82F6]'
                       }`}
                       style={{ width: `${voiceMetrics.level}%` }}
                     />
@@ -158,35 +158,35 @@ export function LiveFeedbackPanel({
                 </div>
 
                 {/* Real measured voice stats */}
-                <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[#1F1F1F]/80 pt-2.5 text-center">
+                <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[var(--border-subtle)]/80 pt-2.5 text-center">
                   <div>
-                    <p className="text-xs font-semibold text-[#FAFAFA] tabular-nums">
+                    <p className="text-xs font-semibold text-[var(--text-primary)] tabular-nums">
                       {voiceMetrics.speakingSeconds}s
                     </p>
-                    <p className="text-[10px] text-[#71717A]">Speaking</p>
+                    <p className="text-[10px] text-[var(--text-subtle)]">Speaking</p>
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-[#FAFAFA] tabular-nums">
+                    <p className="text-xs font-semibold text-[var(--text-primary)] tabular-nums">
                       {voiceMetrics.speechApiSupported
                         ? voiceMetrics.wpm > 0
                           ? voiceMetrics.wpm
                           : '—'
                         : 'N/A'}
                     </p>
-                    <p className="text-[10px] text-[#71717A]">WPM</p>
+                    <p className="text-[10px] text-[var(--text-subtle)]">WPM</p>
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-[#FAFAFA] tabular-nums">
+                    <p className="text-xs font-semibold text-[var(--text-primary)] tabular-nums">
                       {voiceMetrics.speechApiSupported
                         ? voiceMetrics.fillerCount
                         : 'N/A'}
                     </p>
-                    <p className="text-[10px] text-[#71717A]">Fillers</p>
+                    <p className="text-[10px] text-[var(--text-subtle)]">Fillers</p>
                   </div>
                 </div>
 
                 {voiceMetrics.transcriptSnippet && (
-                  <p className="mt-2.5 truncate rounded border border-[#1F1F1F] bg-[#0A0A0A] px-2.5 py-1.5 text-[11px] italic text-[#A1A1AA]">
+                  <p className="mt-2.5 truncate rounded border border-[var(--border-subtle)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] italic text-[var(--text-muted)]">
                     &ldquo;{voiceMetrics.transcriptSnippet}&rdquo;
                   </p>
                 )}
@@ -203,8 +203,8 @@ export function LiveFeedbackPanel({
               className={`rounded-lg border p-3.5 transition-colors duration-200 ${style.border}`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-xs font-medium text-[#FAFAFA]">
-                  <Icon className="h-3.5 w-3.5 text-[#60A5FA]" aria-hidden="true" />
+                <span className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+                  <Icon className="h-3.5 w-3.5 text-[var(--accent-link)]" aria-hidden="true" />
                   {mod.label.replace(' Monitoring', '')}
                 </span>
                 <span
@@ -221,7 +221,7 @@ export function LiveFeedbackPanel({
       </div>
 
       {disabledCount > 0 && (
-        <div className="border-t border-[#1F1F1F] bg-[#050505] px-5 py-2.5 text-[11px] text-[#71717A]">
+        <div className="border-t border-[var(--border-subtle)] bg-[var(--surface-muted)] px-5 py-2.5 text-[11px] text-[var(--text-subtle)]">
           {disabledCount} monitoring {disabledCount === 1 ? 'module' : 'modules'} turned off in your dashboard setup.
         </div>
       )}

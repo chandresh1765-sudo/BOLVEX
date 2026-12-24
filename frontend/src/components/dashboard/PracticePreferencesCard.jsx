@@ -18,16 +18,16 @@ export function PracticePreferencesCard({
   return (
     <section
       aria-labelledby="practice-preferences-heading"
-      className="animate-fade-up stagger-2 dashboard-card rounded-xl border border-[#1F1F1F] bg-[#0A0A0A]"
+      className="animate-fade-up stagger-2 dashboard-card rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]"
     >
-      <div className="border-b border-[#1F1F1F] px-5 py-4">
+      <div className="border-b border-[var(--border-subtle)] px-5 py-4">
         <h2
           id="practice-preferences-heading"
-          className="text-[15px] font-semibold tracking-[-0.015em] text-[#FAFAFA]"
+          className="text-[15px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
         >
           Practice Preferences
         </h2>
-        <p className="mt-0.5 text-xs text-[#A1A1AA]">
+        <p className="mt-0.5 text-xs text-[var(--text-muted)]">
           Set the topic, length, and spoken language for your session.
         </p>
       </div>
@@ -37,7 +37,7 @@ export function PracticePreferencesCard({
         <div>
           <label
             htmlFor="practice-topic"
-            className="mb-1.5 block text-xs font-medium text-[#E4E4E7]"
+            className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
           >
             Practice Topic
           </label>
@@ -45,10 +45,10 @@ export function PracticePreferencesCard({
             id="practice-topic"
             value={topic}
             onChange={(e) => onTopicChange(e.target.value)}
-            className="w-full rounded-md border border-[#262626] bg-[#0A0A0A] px-3 py-2 text-sm text-[#FAFAFA] transition-colors hover:border-[#404040] focus:border-[#3B82F6] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25"
+            className="w-full rounded-md border border-[var(--border-control)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] transition-colors hover:border-[var(--border-hover)] focus:border-[#3B82F6] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25"
           >
             {PRACTICE_TOPICS.map((item) => (
-              <option key={item} value={item} className="bg-[#0A0A0A] text-[#FAFAFA]">
+              <option key={item} value={item} className="bg-[var(--surface)] text-[var(--text-primary)]">
                 {item}
               </option>
             ))}
@@ -68,14 +68,14 @@ export function PracticePreferencesCard({
                 placeholder="e.g., Explaining my final-year project"
                 aria-invalid={Boolean(customTopicError)}
                 aria-describedby={customTopicError ? 'custom-topic-error' : undefined}
-                className={`w-full rounded-md border bg-[#0A0A0A] px-3 py-2 text-sm text-[#FAFAFA] placeholder:text-[#71717A] focus:outline-none focus:ring-2 ${
+                className={`w-full rounded-md border bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:ring-2 ${
                   customTopicError
-                    ? 'border-[#EF4444] focus:border-[#EF4444] focus:ring-[#EF4444]/20'
-                    : 'border-[#262626] hover:border-[#404040] focus:border-[#3B82F6] focus:ring-[#2563EB]/25'
+                    ? 'border-[var(--danger-strong)] focus:border-[var(--danger-strong)] focus:ring-[var(--danger-strong)]/20'
+                    : 'border-[var(--border-control)] hover:border-[var(--border-hover)] focus:border-[#3B82F6] focus:ring-[#2563EB]/25'
                 }`}
               />
               {customTopicError && (
-                <p id="custom-topic-error" className="mt-1 text-xs text-[#F87171]">
+                <p id="custom-topic-error" className="mt-1 text-xs text-[var(--danger-strong)]">
                   {customTopicError}
                 </p>
               )}
@@ -87,7 +87,7 @@ export function PracticePreferencesCard({
         <div>
           <span
             id="duration-label"
-            className="mb-1.5 block text-xs font-medium text-[#E4E4E7]"
+            className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
           >
             Session Duration
           </span>
@@ -108,7 +108,7 @@ export function PracticePreferencesCard({
                   className={`rounded-md px-2 py-2 text-xs font-medium tabular-nums ${
                     active
                       ? 'liquid-glass-btn-primary text-white'
-                      : 'liquid-glass-btn text-[#D4D4D8] hover:text-white'
+                      : 'liquid-glass-btn text-[var(--text-body)] hover:text-white'
                   }`}
                 >
                   {item.label}
@@ -122,7 +122,7 @@ export function PracticePreferencesCard({
         <div>
           <span
             id="language-label"
-            className="mb-1.5 block text-xs font-medium text-[#E4E4E7]"
+            className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
           >
             Language
           </span>
@@ -143,7 +143,7 @@ export function PracticePreferencesCard({
                   className={`rounded-md px-2 py-2 text-xs font-medium ${
                     active
                       ? 'liquid-glass-btn-primary text-white'
-                      : 'liquid-glass-btn text-[#D4D4D8] hover:text-white'
+                      : 'liquid-glass-btn text-[var(--text-body)] hover:text-white'
                   }`}
                 >
                   {item}

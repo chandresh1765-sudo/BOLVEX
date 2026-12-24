@@ -25,30 +25,30 @@ export function SentencePromptCard({
   return (
     <section
       aria-labelledby="sentence-prompt-heading"
-      className="dashboard-card overflow-hidden rounded-xl border border-[#1F1F1F] bg-[#0A0A0A]"
+      className="dashboard-card overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]"
     >
       {/* Header + Progress bar */}
-      <div className="border-b border-[#1F1F1F] px-5 py-3.5 sm:px-6">
+      <div className="border-b border-[var(--border-subtle)] px-5 py-3.5 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <h2
               id="sentence-prompt-heading"
-              className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]"
+              className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]"
             >
               Read Aloud
             </h2>
-            <span className="rounded border border-[#2A2A2A] bg-[#0A0A0A] px-2 py-0.5 text-[11px] font-medium text-[#D4D4D8]">
+            <span className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-body)]">
               {language}
             </span>
           </div>
 
-          <span className="text-xs font-medium text-[#A1A1AA] tabular-nums">
-            Sentence <span className="text-[#FAFAFA]">{currentIndex + 1}</span> of {total}
+          <span className="text-xs font-medium text-[var(--text-muted)] tabular-nums">
+            Sentence <span className="text-[var(--text-primary)]">{currentIndex + 1}</span> of {total}
           </span>
         </div>
 
         <div
-          className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#171717]"
+          className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-hover)]"
           role="progressbar"
           aria-valuenow={progressPercent}
           aria-valuemin={0}
@@ -65,19 +65,19 @@ export function SentencePromptCard({
       {/* Active Sentence Display */}
       <div
         className={`flex min-h-[128px] items-center px-5 py-6 sm:px-7 transition-colors duration-300 ${
-          repeatPulse ? 'bg-[#111111]' : 'bg-transparent'
+          repeatPulse ? 'bg-[var(--surface-elevated)]' : 'bg-transparent'
         }`}
       >
         <p
           key={`${currentIndex}-${language}`}
-          className="animate-panel-in text-lg sm:text-[22px] font-medium leading-[1.55] tracking-[-0.01em] text-[#FAFAFA]"
+          className="animate-panel-in text-lg sm:text-[22px] font-medium leading-[1.55] tracking-[-0.01em] text-[var(--text-primary)]"
         >
           &ldquo;{currentSentence}&rdquo;
         </p>
       </div>
 
       {/* Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[#1F1F1F] bg-[#050505] px-5 py-3.5 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--border-subtle)] bg-[var(--surface-muted)] px-5 py-3.5 sm:px-6">
         <LiquidGlassButton
           type="button"
           variant="clear"
@@ -86,7 +86,7 @@ export function SentencePromptCard({
           onClick={onPrev}
           disabled={currentIndex === 0}
           contentClassName="gap-1.5"
-          className="px-3.5 py-2 text-xs font-medium text-[#FAFAFA]"
+          className="px-3.5 py-2 text-xs font-medium text-[var(--text-primary)]"
         >
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Previous</span>
@@ -99,7 +99,7 @@ export function SentencePromptCard({
           borderRadius={8}
           onClick={handleRepeatClick}
           contentClassName="gap-1.5"
-          className="px-3.5 py-2 text-xs font-medium text-[#FAFAFA]"
+          className="px-3.5 py-2 text-xs font-medium text-[var(--text-primary)]"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Repeat Sentence</span>

@@ -39,21 +39,21 @@ export function BrandLogo({ variant = 'dark', size = 'md', showTagline = false }
       <span
         className={`${s.box} inline-flex items-center justify-center shrink-0 ${
           isLightBg
-            ? 'bg-[#0A0A0A] border border-[#1F1F1F]'
-            : 'bg-[#0A0A0A] border border-[#2A2A2A]'
+            ? 'bg-[var(--surface)] border border-[var(--border-subtle)]'
+            : 'bg-[var(--surface)] border border-[var(--border-strong)]'
         }`}
         aria-hidden="true"
       >
         <svg viewBox="0 0 24 24" className={s.svg} fill="none">
-          <rect x="4.5" y="4" width="5" height="16" rx="1.5" fill="#FFFFFF" />
+          <rect x="4.5" y="4" width="5" height="16" rx="1.5" fill="var(--switch-knob)" />
           <rect x="12.5" y="8" width="6.5" height="12" rx="1.5" fill="#2563EB" />
-          <circle cx="15.75" cy="4.75" r="1.75" fill="#60A5FA" />
+          <circle cx="15.75" cy="4.75" r="1.75" fill="var(--accent-link)" />
         </svg>
       </span>
       <span className="flex flex-col leading-none">
         <span
           className={`${s.text} font-bold ${
-            isLightBg ? 'text-[#111827]' : 'text-[#FAFAFA]'
+            isLightBg ? 'text-[var(--text-primary)]' : 'text-[var(--text-primary)]'
           }`}
         >
           BOLVEX
@@ -61,7 +61,7 @@ export function BrandLogo({ variant = 'dark', size = 'md', showTagline = false }
         {showTagline && (
           <span
             className={`mt-1.5 font-medium ${s.tagline} ${
-              isLightBg ? 'text-[#71717A]' : 'text-[#A1A1AA]'
+              isLightBg ? 'text-[var(--text-subtle)]' : 'text-[var(--text-muted)]'
             }`}
           >
             Communication Coach

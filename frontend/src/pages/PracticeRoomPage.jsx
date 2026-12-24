@@ -4,6 +4,7 @@ import { Clock, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { BrandLogo } from '../components/BrandLogo';
 import { LiquidGlassButton } from '../components/LiquidGlassButton';
+import { ThemeToggleButton } from '../components/ThemeToggleButton';
 import { CameraStage } from '../components/practice/CameraStage';
 import { SentencePromptCard } from '../components/practice/SentencePromptCard';
 import { LiveFeedbackPanel } from '../components/practice/LiveFeedbackPanel';
@@ -171,34 +172,35 @@ function PracticeRoomContent({ sessionConfig, onRestartRoom }) {
   return (
     <div className="bolvex-ambient-bg min-h-screen flex flex-col">
       {/* Practice Room Header */}
-      <header className="sticky top-0 z-30 border-b border-[#1F1F1F] bg-[#050505]/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--surface-muted)] backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <BrandLogo variant="dark" size="sm" />
-            <div className="hidden h-6 w-px bg-[#171717] sm:block" aria-hidden="true" />
+            <div className="hidden h-6 w-px bg-[var(--surface-hover)] sm:block" aria-hidden="true" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-[#FAFAFA]">
+              <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
                 Practice Session
               </p>
-              <p className="truncate text-[11px] text-[#A1A1AA]">
+              <p className="truncate text-[11px] text-[var(--text-muted)]">
                 {sessionConfig.topic} · {sessionConfig.language}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
+            <ThemeToggleButton className="h-8 w-8" />
             {/* Session Timer */}
             <div
               aria-label="Session timer"
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold tabular-nums transition-colors ${
                 timerWarning
-                  ? 'border-[#991B1B]/70 bg-[#450A0A]/50 text-[#FCA5A5]'
+                  ? 'border-[var(--danger-border)]/70 bg-[var(--danger-bg)]/50 text-[var(--danger-text)]'
                   : sessionPhase === 'paused'
-                    ? 'border-[#92400E]/60 bg-[#451A03]/45 text-[#FCD34D]'
-                    : 'border-[#2A2A2A] bg-[#0A0A0A] text-[#FAFAFA]'
+                    ? 'border-[var(--warning-border)]/60 bg-[var(--warning-bg)]/45 text-[var(--warning-strong)]'
+                    : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)]'
               }`}
             >
-              <Clock className="h-3.5 w-3.5 text-[#60A5FA]" aria-hidden="true" />
+              <Clock className="h-3.5 w-3.5 text-[var(--accent-link)]" aria-hidden="true" />
               <span>{formatTimer(remainingSeconds)}</span>
             </div>
 
@@ -208,7 +210,7 @@ function PracticeRoomContent({ sessionConfig, onRestartRoom }) {
               useWebGL={false}
               borderRadius={8}
               onClick={handleExit}
-              className="px-3 py-1.5 text-xs font-medium text-[#FAFAFA]"
+              className="px-3 py-1.5 text-xs font-medium text-[var(--text-primary)]"
               contentClassName="gap-1.5"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />

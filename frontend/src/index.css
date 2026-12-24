@@ -2,26 +2,105 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --color-canvas: #000000;
-  --color-surface: #0a0a0a;
-  --color-surface-elevated: #141414;
-  --color-border-subtle: #1f1f1f;
-  --color-border-strong: #2e2e2e;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
   --color-accent: #2563eb;
   --color-accent-hover: #1d4ed8;
+}
+
+:root,
+:root[data-theme="dark"] {
+  --canvas: #000000;
+  --surface: #0a0a0a;
+  --surface-elevated: #141414;
+  --surface-hover: #171717;
+  --surface-input: #0a0a0a;
+  --surface-muted: #050505;
+  --surface-subtle: #0d0d0d;
+  --border-subtle: #1f1f1f;
+  --border-control: #262626;
+  --border-strong: #2e2e2e;
+  --border-active: #333333;
+  --border-hover: #404040;
+  --text-primary: #fafafa;
+  --text-secondary: #e4e4e7;
+  --text-body: #d4d4d8;
+  --text-muted: #a1a1aa;
+  --text-subtle: #71717a;
+  --accent-text: #93c5fd;
+  --accent-link: #60a5fa;
+  --success-text: #4ade80;
+  --success-border: #166534;
+  --success-bg: #052e16;
+  --warning-text: #fde68a;
+  --warning-strong: #fcd34d;
+  --warning-icon: #fbbf24;
+  --warning-border: #92400e;
+  --warning-bg: #451a03;
+  --danger-text: #fca5a5;
+  --danger-strong: #f87171;
+  --danger-border: #991b1b;
+  --danger-bg: #450a0a;
+  --glass-highlight: rgba(255, 255, 255, 0.62);
+  --glass-sheen: rgba(255, 255, 255, 0.045);
+  --switch-track: #1a1a1a;
+  --switch-knob: #ffffff;
+  --progress-track: #171717;
+}
+
+:root[data-theme="light"] {
+  --canvas: #f7f8fa;
+  --surface: #ffffff;
+  --surface-elevated: #f1f3f7;
+  --surface-hover: #e9edf4;
+  --surface-input: #ffffff;
+  --surface-muted: #f3f5f9;
+  --surface-subtle: #fafbfd;
+  --border-subtle: #e2e6ee;
+  --border-control: #d3d9e4;
+  --border-strong: #c7d0de;
+  --border-active: #b6c2d4;
+  --border-hover: #9aa9c0;
+  --text-primary: #111827;
+  --text-secondary: #1f2937;
+  --text-body: #374151;
+  --text-muted: #5b6474;
+  --text-subtle: #717b8c;
+  --accent-text: #1d4ed8;
+  --accent-link: #2563eb;
+  --success-text: #15803d;
+  --success-border: #86efac;
+  --success-bg: #f0fdf4;
+  --warning-text: #92400e;
+  --warning-strong: #b45309;
+  --warning-icon: #d97706;
+  --warning-border: #fcd34d;
+  --warning-bg: #fffbeb;
+  --danger-text: #b91c1c;
+  --danger-strong: #dc2626;
+  --danger-border: #fca5a5;
+  --danger-bg: #fef2f2;
+  --glass-highlight: rgba(255, 255, 255, 0.85);
+  --glass-sheen: rgba(255, 255, 255, 0.35);
+  --switch-track: #d4d9e3;
+  --switch-knob: #ffffff;
+  --progress-track: #e5e9f0;
 }
 
 @layer base {
   html {
     color-scheme: dark;
-    background-color: #000000;
+    background-color: var(--canvas);
   }
 
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #000000;
-    color: #fafafa;
+    background-color: var(--canvas);
+    color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -41,10 +120,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* True pitch-black background — zero glow, zero gradient */
+/* Clean theme canvas — zero glow, zero gradient */
 .bolvex-ambient-bg {
-  background-color: #000000;
+  background-color: var(--canvas);
   background-image: none;
+  color: var(--text-primary);
 }
 
 /* Clean entrance animations (no glow) */
@@ -116,7 +196,7 @@
 }
 
 .dashboard-card:hover {
-  border-color: #303030;
+  border-color: var(--border-strong);
 }
 
 /* Clean flat primary CTA (no neon glow) */
@@ -138,6 +218,44 @@
 
 /* Liquid Glass button surfaces — CSS counterpart matching Originkit shader
    (bevelled Fresnel rim, studio softbox sheen, subtle chromatic edge, zero neon outer glow) */
+:root[data-theme="light"] .liquid-glass-btn-primary {
+  background: linear-gradient(
+    180deg,
+    #3b82f6 0%,
+    #2563eb 52%,
+    #1d4ed8 100%
+  );
+  border-color: #93c5fd;
+}
+
+:root[data-theme="light"] .liquid-glass-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(
+    180deg,
+    #60a5fa 0%,
+    #3b82f6 52%,
+    #2563eb 100%
+  );
+}
+
+:root[data-theme="light"] .liquid-glass-btn-danger {
+  background: linear-gradient(
+    180deg,
+    #fee2e2 0%,
+    #fecaca 52%,
+    #fee2e2 100%
+  );
+  border-color: #fca5a5;
+}
+
+:root[data-theme="light"] .liquid-glass-btn-danger:hover:not(:disabled) {
+  background: linear-gradient(
+    180deg,
+    #fecaca 0%,
+    #fca5a5 52%,
+    #fecaca 100%
+  );
+}
+
 .liquid-glass-btn,
 .liquid-glass-btn-primary,
 .liquid-glass-btn-danger {
@@ -159,12 +277,21 @@
     rgba(255, 255, 255, 0.05) 48%,
     rgba(255, 255, 255, 0.08) 100%
   );
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid var(--border-strong);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.34),
     inset 0 -1px 0 rgba(255, 255, 255, 0.08),
     inset 1px 0 0 rgba(190, 215, 255, 0.12),
     inset -1px 0 0 rgba(255, 200, 210, 0.1);
+}
+
+:root[data-theme="light"] .liquid-glass-btn {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(241, 243, 247, 0.85) 50%,
+    rgba(255, 255, 255, 0.92) 100%
+  );
 }
 
 .liquid-glass-btn:hover:not(:disabled) {
@@ -174,7 +301,16 @@
     rgba(255, 255, 255, 0.08) 50%,
     rgba(255, 255, 255, 0.12) 100%
   );
-  border-color: rgba(255, 255, 255, 0.36);
+  border-color: var(--border-hover);
+}
+
+:root[data-theme="light"] .liquid-glass-btn:hover:not(:disabled) {
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #e9edf4 50%,
+    #ffffff 100%
+  );
 }
 
 .liquid-glass-btn-primary {
@@ -225,6 +361,64 @@
   border-color: rgba(254, 202, 202, 0.52);
 }
 
+/* Proximity spotlight & micro-tilt card for pitch-black Login page (zero neon glow) */
+.auth-proximity-card {
+  position: relative;
+  --mx: 50%;
+  --my: 50%;
+  --proximity: 0;
+  --rx: 0deg;
+  --ry: 0deg;
+  transform: perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+  will-change: transform;
+}
+
+.auth-proximity-card::before,
+.auth-proximity-card::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--proximity);
+  transition: opacity 220ms ease;
+}
+
+/* Crisp 1px silver edge spotlight tracking cursor near or over the card */
+.auth-proximity-card::before {
+  padding: 1px;
+  background: radial-gradient(
+    280px circle at var(--mx) var(--my),
+    var(--glass-highlight) 0%,
+    rgba(255, 255, 255, 0.16) 42%,
+    transparent 74%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  z-index: 2;
+}
+
+/* Ultra-subtle smoked-glass sheen moving softly across the pitch-black face */
+.auth-proximity-card::after {
+  inset: 0;
+  background: radial-gradient(
+    360px circle at var(--mx) var(--my),
+    var(--glass-sheen) 0%,
+    transparent 65%
+  );
+  z-index: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up,
   .animate-panel-in,
@@ -236,7 +430,14 @@
   .btn-cta-glow,
   .liquid-glass-btn,
   .liquid-glass-btn-primary,
-  .liquid-glass-btn-danger {
+  .liquid-glass-btn-danger,
+  .auth-proximity-card,
+  .auth-proximity-card::before,
+  .auth-proximity-card::after {
     transition: none;
+  }
+
+  .auth-proximity-card {
+    transform: none;
   }
 }

@@ -9,7 +9,7 @@ export function ProtectedRoute({ children }) {
     return (
       <div className="bolvex-ambient-bg min-h-screen flex flex-col items-center justify-center px-4">
         <BrandLogo variant="dark" size="lg" />
-        <p className="mt-4 text-sm text-[#A1A1AA]">Loading your workspace...</p>
+        <p className="mt-4 text-sm text-[var(--text-muted)]">Loading your workspace...</p>
       </div>
     );
   }

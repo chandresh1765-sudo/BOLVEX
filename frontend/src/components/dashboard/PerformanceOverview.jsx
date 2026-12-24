@@ -61,24 +61,24 @@ export function PerformanceOverview({ stats, loading }) {
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h2
           id="performance-overview-heading"
-          className="text-xs font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]"
+          className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]"
         >
           Performance Overview
         </h2>
         {!loading && !hasHistory && (
-          <span className="text-[11px] text-[#71717A]">
+          <span className="text-[11px] text-[var(--text-subtle)]">
             Updates automatically after your first practice session
           </span>
         )}
       </div>
 
-      <div className="dashboard-card grid grid-cols-2 lg:grid-cols-4 overflow-hidden rounded-xl border border-[#1F1F1F] bg-[#0A0A0A]">
+      <div className="dashboard-card grid grid-cols-2 lg:grid-cols-4 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]">
         {items.map((item, idx) => {
           const Icon = item.icon;
           const borderClasses = [
-            idx % 2 === 1 ? 'border-l border-[#1F1F1F]' : '',
-            idx >= 2 ? 'border-t border-[#1F1F1F] lg:border-t-0' : '',
-            idx >= 1 ? 'lg:border-l lg:border-[#1F1F1F]' : '',
+            idx % 2 === 1 ? 'border-l border-[var(--border-subtle)]' : '',
+            idx >= 2 ? 'border-t border-[var(--border-subtle)] lg:border-t-0' : '',
+            idx >= 1 ? 'lg:border-l lg:border-[var(--border-subtle)]' : '',
           ]
             .filter(Boolean)
             .join(' ');
@@ -86,21 +86,21 @@ export function PerformanceOverview({ stats, loading }) {
           return (
             <div
               key={item.label}
-              className={`group px-4 py-4 sm:px-5 transition-colors duration-200 hover:bg-[#141414] ${borderClasses}`}
+              className={`group px-4 py-4 sm:px-5 transition-colors duration-200 hover:bg-[var(--surface-elevated)] ${borderClasses}`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-[#A1A1AA]">
+                <span className="text-xs font-medium text-[var(--text-muted)]">
                   {item.label}
                 </span>
                 <Icon
-                  className="h-3.5 w-3.5 shrink-0 text-[#71717A] transition-colors duration-200 group-hover:text-[#60A5FA]"
+                  className="h-3.5 w-3.5 shrink-0 text-[var(--text-subtle)] transition-colors duration-200 group-hover:text-[var(--accent-link)]"
                   aria-hidden="true"
                 />
               </div>
-              <p className="mt-2 text-xl font-semibold tracking-[-0.02em] text-[#FAFAFA] tabular-nums">
+              <p className="mt-2 text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] tabular-nums">
                 {item.value}
               </p>
-              <p className="mt-0.5 text-[11px] text-[#71717A]">{item.hint}</p>
+              <p className="mt-0.5 text-[11px] text-[var(--text-subtle)]">{item.hint}</p>
             </div>
           );
         })}

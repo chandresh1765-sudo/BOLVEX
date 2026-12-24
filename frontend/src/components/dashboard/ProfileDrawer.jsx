@@ -110,11 +110,11 @@ export function ProfileDrawer({
         aria-hidden="true"
       />
 
-      <div className="animate-drawer-in relative z-10 flex h-full w-full max-w-md flex-col border-l border-[#1F1F1F] bg-[#0A0A0A]">
-        <div className="flex h-16 items-center justify-between border-b border-[#1F1F1F] px-6">
+      <div className="animate-drawer-in relative z-10 flex h-full w-full max-w-md flex-col border-l border-[var(--border-subtle)] bg-[var(--surface)]">
+        <div className="flex h-16 items-center justify-between border-b border-[var(--border-subtle)] px-6">
           <h2
             id="profile-drawer-title"
-            className="text-sm font-semibold text-[#FAFAFA]"
+            className="text-sm font-semibold text-[var(--text-primary)]"
           >
             Student Profile
           </h2>
@@ -122,7 +122,7 @@ export function ProfileDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close profile panel"
-            className="rounded-md p-1.5 text-[#A1A1AA] hover:bg-[#171717] hover:text-[#FAFAFA] transition-colors"
+            className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] transition-colors"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -130,34 +130,34 @@ export function ProfileDrawer({
 
         <div className="flex-1 overflow-y-auto px-6 py-6">
           {/* Identity summary */}
-          <div className="flex items-center gap-3.5 border-b border-[#1F1F1F] pb-5">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#2E2E2E] bg-[#141414] text-sm font-semibold text-[#93C5FD]">
+          <div className="flex items-center gap-3.5 border-b border-[var(--border-subtle)] pb-5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] text-sm font-semibold text-[var(--accent-text)]">
               {initials}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-[#FAFAFA]">
+              <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
                 {user?.displayName || 'Student'}
               </p>
-              <p className="truncate text-xs text-[#A1A1AA]">{user?.email}</p>
+              <p className="truncate text-xs text-[var(--text-muted)]">{user?.email}</p>
             </div>
           </div>
 
           {error && (
             <div
-              className="mt-5 flex items-start gap-2 rounded-md border border-[#991B1B]/60 bg-[#450A0A]/50 px-3 py-2.5 text-xs text-[#FCA5A5]"
+              className="mt-5 flex items-start gap-2 rounded-md border border-[var(--danger-border)]/60 bg-[var(--danger-bg)]/50 px-3 py-2.5 text-xs text-[var(--danger-text)]"
               role="alert"
             >
-              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#F87171]" aria-hidden="true" />
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--danger-strong)]" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
           {success && (
             <div
-              className="mt-5 flex items-start gap-2 rounded-md border border-[#166534]/60 bg-[#052E16]/50 px-3 py-2.5 text-xs text-[#86EFAC]"
+              className="mt-5 flex items-start gap-2 rounded-md border border-[var(--success-border)]/60 bg-[var(--success-bg)]/50 px-3 py-2.5 text-xs text-[var(--success-text)]"
               role="status"
             >
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4ADE80]" aria-hidden="true" />
+              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--success-text)]" aria-hidden="true" />
               <span>{success}</span>
             </div>
           )}
@@ -166,7 +166,7 @@ export function ProfileDrawer({
             <div>
               <label
                 htmlFor="profile-full-name"
-                className="mb-1.5 block text-xs font-medium text-[#E4E4E7]"
+                className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
               >
                 Full name
               </label>
@@ -176,14 +176,14 @@ export function ProfileDrawer({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 disabled={saving}
-                className="w-full rounded-md border border-[#262626] bg-[#0A0A0A] px-3 py-2 text-sm text-[#FAFAFA] focus:border-[#3B82F6] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25"
+                className="w-full rounded-md border border-[var(--border-control)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[#3B82F6] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25"
               />
             </div>
 
             <div>
               <label
                 htmlFor="profile-email"
-                className="mb-1.5 block text-xs font-medium text-[#E4E4E7]"
+                className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
               >
                 Email address
               </label>
@@ -193,17 +193,17 @@ export function ProfileDrawer({
                 value={user?.email || ''}
                 readOnly
                 disabled
-                className="w-full rounded-md border border-[#1F1F1F] bg-black px-3 py-2 text-sm text-[#A1A1AA]"
+                className="w-full rounded-md border border-[var(--border-subtle)] bg-black px-3 py-2 text-sm text-[var(--text-muted)]"
               />
               <div className="mt-2 flex items-center justify-between gap-2">
                 {user?.emailVerified ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#4ADE80]">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--success-text)]">
                     <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                     Email verified
                   </span>
                 ) : (
                   <>
-                    <span className="inline-flex items-center gap-1 text-[11px] text-[#FCD34D]">
+                    <span className="inline-flex items-center gap-1 text-[11px] text-[var(--warning-strong)]">
                       <Mail className="h-3 w-3" aria-hidden="true" />
                       Email not verified yet
                     </span>
@@ -211,7 +211,7 @@ export function ProfileDrawer({
                       type="button"
                       onClick={handleSendVerification}
                       disabled={sendingVerification}
-                      className="text-[11px] font-medium text-[#60A5FA] hover:text-[#93C5FD] disabled:opacity-60"
+                      className="text-[11px] font-medium text-[var(--accent-link)] hover:text-[var(--accent-text)] disabled:opacity-60"
                     >
                       {sendingVerification ? 'Sending...' : 'Send link'}
                     </button>
@@ -233,20 +233,20 @@ export function ProfileDrawer({
           </form>
 
           {/* Account metadata */}
-          <div className="mt-8 space-y-3 border-t border-[#1F1F1F] pt-5">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]">
+          <div className="mt-8 space-y-3 border-t border-[var(--border-subtle)] pt-5">
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
               Account Details
             </h3>
 
             <dl className="space-y-2.5 text-xs">
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-[#A1A1AA]">Member since</dt>
-                <dd className="font-medium text-[#FAFAFA]">{createdAt}</dd>
+                <dt className="text-[var(--text-muted)]">Member since</dt>
+                <dd className="font-medium text-[var(--text-primary)]">{createdAt}</dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-[#A1A1AA]">Account ID</dt>
+                <dt className="text-[var(--text-muted)]">Account ID</dt>
                 <dd className="flex items-center gap-1.5">
-                  <code className="max-w-[160px] truncate rounded border border-[#1F1F1F] bg-[#0A0A0A] px-1.5 py-0.5 font-mono text-[11px] text-[#D4D4D8]">
+                  <code className="max-w-[160px] truncate rounded border border-[var(--border-subtle)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-body)]">
                     {user?.uid || '—'}
                   </code>
                   {user?.uid && (
@@ -254,10 +254,10 @@ export function ProfileDrawer({
                       type="button"
                       onClick={handleCopyUid}
                       aria-label="Copy account ID"
-                      className="rounded p-1 text-[#A1A1AA] hover:bg-[#171717] hover:text-[#FAFAFA]"
+                      className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"
                     >
                       {copiedId ? (
-                        <Check className="h-3.5 w-3.5 text-[#4ADE80]" aria-hidden="true" />
+                        <Check className="h-3.5 w-3.5 text-[var(--success-text)]" aria-hidden="true" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                       )}

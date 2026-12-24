@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
 import { BrandLogo } from '../components/BrandLogo';
 import { LiquidGlassButton } from '../components/LiquidGlassButton';
+import { ThemeToggleButton } from '../components/ThemeToggleButton';
 import { Sidebar } from '../components/dashboard/Sidebar';
 import { PerformanceOverview } from '../components/dashboard/PerformanceOverview';
 import { PracticeModulesCard } from '../components/dashboard/PracticeModulesCard';
@@ -279,37 +280,40 @@ export function DashboardPage() {
       />
 
       {/* Mobile / Tablet Top Header */}
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[#1F1F1F] bg-[#050505]/95 px-4 backdrop-blur-sm lg:hidden">
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-muted)] px-4 backdrop-blur-sm lg:hidden">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Open navigation menu"
-            className="rounded-md p-1.5 text-[#A1A1AA] hover:bg-[#171717] hover:text-[#FAFAFA] transition-colors"
+            className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] transition-colors"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
           <BrandLogo variant="dark" size="sm" />
         </div>
-        <span className="rounded border border-[#2A2A2A] bg-[#141414] px-2 py-0.5 text-[11px] font-medium text-[#D4D4D8]">
-          Dashboard
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="rounded border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-body)]">
+            Dashboard
+          </span>
+          <ThemeToggleButton className="h-8 w-8" />
+        </div>
       </header>
 
       {/* Main Content */}
       <main className="lg:pl-60">
         <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8 space-y-6">
           {/* Welcome Header */}
-          <header className="animate-fade-up flex flex-col gap-1 border-b border-[#1F1F1F] pb-5 sm:flex-row sm:items-end sm:justify-between">
+          <header className="animate-fade-up flex flex-col gap-1 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="text-2xl font-semibold tracking-[-0.025em] text-[#FAFAFA]">
+              <h1 className="text-2xl font-semibold tracking-[-0.025em] text-[var(--text-primary)]">
                 Welcome back, {studentName}
               </h1>
-              <p className="mt-1 text-sm text-[#A1A1AA]">
+              <p className="mt-1 text-sm text-[var(--text-muted)]">
                 Ready to improve your communication skills today?
               </p>
             </div>
-            <p className="text-xs font-medium text-[#71717A]">
+            <p className="text-xs font-medium text-[var(--text-subtle)]">
               {new Date().toLocaleDateString('en-IN', {
                 weekday: 'long',
                 day: 'numeric',
@@ -350,12 +354,12 @@ export function DashboardPage() {
               <DeviceReadinessCard />
 
               {/* Start Practice Action Card */}
-              <div className="animate-fade-up stagger-4 dashboard-card rounded-xl border border-[#1F1F1F] bg-[#0A0A0A] p-5">
-                <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#A1A1AA]">
+              <div className="animate-fade-up stagger-4 dashboard-card rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5">
+                <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
                   Next Session Summary
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-[#D4D4D8]">
-                  <span className="font-medium text-[#FAFAFA]">
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-body)]">
+                  <span className="font-medium text-[var(--text-primary)]">
                     {enabledCount} {enabledCount === 1 ? 'skill' : 'skills'}
                   </span>{' '}
                   · {summaryTopic} ·{' '}
