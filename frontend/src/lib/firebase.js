@@ -56,6 +56,7 @@ export function getFirebaseErrorMessage(error) {
     'auth/too-many-requests': 'Too many attempts. Please wait a few minutes and try again.',
     'auth/network-request-failed': 'Network error. Check your internet connection and try again.',
     'auth/popup-closed-by-user': 'Google sign-in was cancelled before completing.',
+    'auth/cancelled-popup-request': 'Google sign-in was cancelled before completing.',
     'auth/popup-blocked': 'Your browser blocked the sign-in popup. Allow popups for this site and try again.',
     'auth/operation-not-allowed':
       'Google sign-in is not enabled yet. Turn it on in Firebase Console → Authentication → Sign-in method → Google.',
