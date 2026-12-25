@@ -1,5 +1,6 @@
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY?.trim(),
@@ -29,18 +30,20 @@ export const isGoogleAuthEnabled =
 
 let app = null;
 let auth = null;
+let db = null;
 let googleProvider = null;
 
 if (isFirebaseConfigured) {
   app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
   auth = getAuth(app);
+  db = getFirestore(app);
   if (isGoogleAuthEnabled) {
     googleProvider = new GoogleAuthProvider();
     googleProvider.setCustomParameters({ prompt: 'select_account' });
   }
 }
 
-export { app, auth, googleProvider };
+export { app, auth, db, googleProvider };
 
 export function getFirebaseErrorMessage(error) {
   const code = error?.code || '';

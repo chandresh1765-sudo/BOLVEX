@@ -16,6 +16,7 @@ import {
   isGoogleAuthEnabled,
   missingFirebaseVars,
 } from '../lib/firebase';
+import { ensureUserProfile, updateUserProfileName } from '../lib/firestore';
 
 const AuthContext = createContext(null);
 
@@ -33,6 +34,12 @@ export function AuthProvider({ children }) {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
       setLoading(false);
+      // Ensure profile document exists in Cloud Firestore for returning/signed-in users
+      if (firebaseUser) {
+        ensureUserProfile(firebaseUser).catch((err) => {
+          console.warn('[BOLVEX] Firestore profile sync skipped:', err?.code || err?.message);
+        });
+      }
     });
 
     return () => unsubscribe();
@@ -45,6 +52,9 @@ export function AuthProvider({ children }) {
       });
     }
     const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+    ensureUserProfile(credential.user, { providerOverride: 'password' }).catch((err) => {
+      console.warn('[BOLVEX] Firestore profile sync skipped:', err?.code || err?.message);
+    });
     return credential.user;
   }, []);
 
@@ -63,9 +73,13 @@ export function AuthProvider({ children }) {
       displayName: fullName.trim(),
     });
     await credential.user.reload();
-    setUser(auth.currentUser);
+    const freshUser = auth.currentUser || credential.user;
+    setUser(freshUser);
     setProfileTick((t) => t + 1);
-    return auth.currentUser || credential.user;
+    ensureUserProfile(freshUser, { providerOverride: 'password' }).catch((err) => {
+      console.warn('[BOLVEX] Firestore profile sync skipped:', err?.code || err?.message);
+    });
+    return freshUser;
   }, []);
 
   const signInWithGoogle = useCallback(async () => {
@@ -75,6 +89,10 @@ export function AuthProvider({ children }) {
       });
     }
     const credential = await signInWithPopup(auth, googleProvider);
+    // Save user profile (name, email, createdAt) to Cloud Firestore using Auth UID
+    await ensureUserProfile(credential.user, { providerOverride: 'google.com' }).catch((err) => {
+      console.warn('[BOLVEX] Firestore Google profile sync skipped:', err?.code || err?.message);
+    });
     return credential.user;
   }, []);
 
@@ -95,6 +113,9 @@ export function AuthProvider({ children }) {
     await auth.currentUser.reload();
     setUser(auth.currentUser);
     setProfileTick((t) => t + 1);
+    updateUserProfileName(auth.currentUser.uid, newName.trim()).catch((err) => {
+      console.warn('[BOLVEX] Firestore profile name update skipped:', err?.code || err?.message);
+    });
     return auth.currentUser;
   }, []);
 

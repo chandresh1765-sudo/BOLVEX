@@ -15,6 +15,15 @@ import { getEnabledModules } from '../constants/practiceConfig';
 import { getPracticeSentences } from '../constants/practicePrompts';
 import { isSentenceSpokenCorrectly } from '../utils/sentenceMatch';
 import { resolveSessionConfig } from '../utils/sessionConfig';
+import { appendPracticeSession } from '../utils/practiceHistory';
+import {
+  buildSessionFeedback,
+  computeSessionScores,
+} from '../utils/sessionFeedback';
+import {
+  getFirestoreErrorMessage,
+  savePracticeSession,
+} from '../lib/firestore';
 
 function formatTimer(totalSeconds) {
   const safe = Math.max(0, totalSeconds);
@@ -57,6 +66,10 @@ function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
   const [maxSentenceReached, setMaxSentenceReached] = useState(0);
   const [sentenceCompleted, setSentenceCompleted] = useState(false);
   const [repeatCount, setRepeatCount] = useState(0);
+  const [completedSummary, setCompletedSummary] = useState(null);
+  const [saveState, setSaveState] = useState('idle'); // 'idle' | 'saving' | 'saved' | 'local'
+  const [saveError, setSaveError] = useState('');
+  const sessionSavedRef = useRef(false);
 
   // Media stream — requested ONLY when student clicks "Enable Camera & Begin"
   const media = usePracticeMedia({
@@ -90,9 +103,84 @@ function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
     });
 
   const finishSession = useCallback(() => {
+    if (sessionSavedRef.current) return;
+    sessionSavedRef.current = true;
+
     media.stopStream();
     setSessionPhase('ended');
-  }, [media]);
+
+    const elapsed = Math.max(0, totalDurationSeconds - remainingSeconds);
+    const eyeContactPercent =
+      moduleFlags.eyeContact && visionSignals.totalFaceFrames >= 5
+        ? Math.round((visionSignals.eyeContactFrames / visionSignals.totalFaceFrames) * 100)
+        : null;
+
+    const baseEntry = {
+      completedAt: new Date().toISOString(),
+      topic: sessionConfig.topic,
+      topicCategory: sessionConfig.topicCategory,
+      language: sessionConfig.language,
+      languageLevel: sessionConfig.languageLevel,
+      plannedMinutes: sessionConfig.durationMinutes,
+      elapsedSeconds: elapsed,
+      sentencesPractised: maxSentenceReached + 1,
+      repeatCount,
+      speakingSeconds: Number(voiceMetrics.speakingSeconds) || 0,
+      wpm: Number(voiceMetrics.wpm) || 0,
+      fillerCount: Number(voiceMetrics.fillerCount) || 0,
+      eyeContactPercent,
+      speechApiSupported: Boolean(voiceMetrics.speechApiSupported),
+      enabledModules: enabledModules.map((m) => m.id),
+    };
+
+    const scores = computeSessionScores(baseEntry);
+    const feedback = buildSessionFeedback(baseEntry, scores);
+    const fullEntry = { ...baseEntry, scores, feedback };
+
+    setCompletedSummary(fullEntry);
+
+    if (!user?.uid) {
+      setSaveState('local');
+      return;
+    }
+
+    setSaveState('saving');
+    setSaveError('');
+
+    savePracticeSession(user.uid, fullEntry)
+      .then((savedDoc) => {
+        appendPracticeSession(user.uid, savedDoc);
+        setSaveState('saved');
+      })
+      .catch((error) => {
+        appendPracticeSession(user.uid, {
+          ...fullEntry,
+          id: `local_${Date.now()}`,
+        });
+        setSaveState('local');
+        setSaveError(getFirestoreErrorMessage(error));
+      });
+  }, [
+    media,
+    totalDurationSeconds,
+    remainingSeconds,
+    moduleFlags.eyeContact,
+    visionSignals.totalFaceFrames,
+    visionSignals.eyeContactFrames,
+    user?.uid,
+    sessionConfig.topic,
+    sessionConfig.topicCategory,
+    sessionConfig.language,
+    sessionConfig.languageLevel,
+    sessionConfig.durationMinutes,
+    maxSentenceReached,
+    repeatCount,
+    voiceMetrics.speakingSeconds,
+    voiceMetrics.wpm,
+    voiceMetrics.fillerCount,
+    voiceMetrics.speechApiSupported,
+    enabledModules,
+  ]);
 
   // Session countdown timer
   useEffect(() => {
@@ -294,6 +382,10 @@ function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
         voiceMetrics={voiceMetrics}
         visionSignals={visionSignals}
         moduleFlags={moduleFlags}
+        scores={completedSummary?.scores || null}
+        feedback={completedSummary?.feedback || null}
+        saveState={saveState}
+        saveError={saveError}
         onPracticeAgain={onRestartRoom}
         onExitToDashboard={handleExit}
       />

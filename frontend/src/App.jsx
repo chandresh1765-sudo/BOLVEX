@@ -6,6 +6,8 @@ import { AuthPage } from './pages/AuthPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { StartPracticePage } from './pages/StartPracticePage';
 import { PracticeRoomPage } from './pages/PracticeRoomPage';
+import { PracticeHistoryPage } from './pages/PracticeHistoryPage';
+import { ProgressPage } from './pages/ProgressPage';
 
 export function App() {
   return (
@@ -35,6 +37,22 @@ export function App() {
             element={
               <ProtectedRoute>
                 <PracticeRoomPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/history"
+            element={
+              <ProtectedRoute>
+                <PracticeHistoryPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/progress"
+            element={
+              <ProtectedRoute>
+                <ProgressPage />
               </ProtectedRoute>
             }
           />

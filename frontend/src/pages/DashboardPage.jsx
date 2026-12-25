@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Menu } from 'lucide-react';
+import { AlertCircle, ArrowRight, History, Menu } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../lib/api';
 import { BrandLogo } from '../components/BrandLogo';
 import { LiquidGlassButton } from '../components/LiquidGlassButton';
 import { ThemeToggleButton } from '../components/ThemeToggleButton';
@@ -21,6 +20,19 @@ import {
   validatePracticeConfig,
 } from '../constants/practiceConfig';
 import { getDisplayFirstName } from '../utils/validation';
+import {
+  computePracticeStats,
+  formatDurationSeconds,
+  formatHistoryDate,
+  mergePracticeSessions,
+  readPracticeHistory,
+} from '../utils/practiceHistory';
+import {
+  getFirestoreErrorMessage,
+  getUserPracticeSessions,
+  getUserProfile,
+  saveUserPracticeConfig,
+} from '../lib/firestore';
 
 function readCachedConfig(uid) {
   if (!uid) return null;
@@ -46,7 +58,7 @@ function writeCachedConfig(uid, config) {
 }
 
 export function DashboardPage() {
-  const { user, logout, getIdToken, updateDisplayName, resendVerificationEmail } = useAuth();
+  const { user, logout, updateDisplayName, resendVerificationEmail } = useAuth();
   const navigate = useNavigate();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -59,7 +71,9 @@ export function DashboardPage() {
     lastPracticeDate: null,
     overallProgress: null,
   });
+  const [recentSessions, setRecentSessions] = useState([]);
   const [statsLoading, setStatsLoading] = useState(true);
+  const [dataError, setDataError] = useState('');
 
   const [practiceConfig, setPracticeConfig] = useState(() => {
     return readCachedConfig(user?.uid) || DEFAULT_PRACTICE_CONFIG;
@@ -72,45 +86,54 @@ export function DashboardPage() {
   const saveTimerRef = useRef(null);
   const hasHydratedRef = useRef(false);
 
-  // Fetch student-specific overview & saved preferences from backend (if running)
+  // Fetch user profile preferences & real practice sessions from Cloud Firestore
   useEffect(() => {
     let active = true;
     hasHydratedRef.current = false;
 
     async function hydrate() {
       setStatsLoading(true);
+      setDataError('');
+
       const cached = readCachedConfig(user?.uid);
       if (cached && active) {
         setPracticeConfig(cached);
       }
 
-      try {
-        const token = await getIdToken();
-        if (!token || !active) return;
+      const localSessions = readPracticeHistory(user?.uid);
+      if (active) {
+        setStats(computePracticeStats(localSessions));
+        setRecentSessions(localSessions.slice(0, 3));
+      }
 
-        const data = await api.getStudentOverview(token);
+      if (!user?.uid) {
+        if (active) {
+          setStatsLoading(false);
+          hasHydratedRef.current = true;
+        }
+        return;
+      }
+
+      try {
+        const [profile, cloudSessions] = await Promise.all([
+          getUserProfile(user.uid),
+          getUserPracticeSessions(user.uid, 100),
+        ]);
         if (!active) return;
 
-        if (data?.performance) {
-          setStats({
-            totalSessions: Number(data.performance.totalSessions) || 0,
-            totalPracticeMinutes: Number(data.performance.totalPracticeMinutes) || 0,
-            lastPracticeDate: data.performance.lastPracticeDate || null,
-            overallProgress:
-              typeof data.performance.overallProgress === 'number'
-                ? data.performance.overallProgress
-                : null,
-          });
-        }
+        const merged = mergePracticeSessions(cloudSessions, localSessions);
+        setStats(computePracticeStats(merged));
+        setRecentSessions(merged.slice(0, 3));
 
-        if (data?.practiceConfig) {
-          const sanitized = sanitizePracticeConfig(data.practiceConfig);
+        if (profile?.practiceConfig) {
+          const sanitized = sanitizePracticeConfig(profile.practiceConfig);
           setPracticeConfig(sanitized);
-          writeCachedConfig(user?.uid, sanitized);
+          writeCachedConfig(user.uid, sanitized);
         }
-      } catch {
-        // Backend API is optional when running frontend standalone with Firebase Auth.
-        // Keep honest empty stats and user-scoped cached preferences.
+      } catch (error) {
+        if (active) {
+          setDataError(getFirestoreErrorMessage(error));
+        }
       } finally {
         if (active) {
           setStatsLoading(false);
@@ -124,7 +147,7 @@ export function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [user?.uid, getIdToken]);
+  }, [user?.uid]);
 
   const persistConfig = useCallback(
     async (nextConfig) => {
@@ -133,17 +156,14 @@ export function DashboardPage() {
       setSaveStatus('saving');
 
       try {
-        const token = await getIdToken();
-        if (token) {
-          await api.savePreferences(token, nextConfig);
-        }
+        await saveUserPracticeConfig(user.uid, nextConfig);
       } catch {
-        // Still persisted per-UID locally when backend isn't reachable
+        // Still persisted per-UID locally when offline or before profile creation
       } finally {
         setSaveStatus('saved');
       }
     },
-    [user?.uid, getIdToken]
+    [user?.uid]
   );
 
   // Debounced auto-save when configuration changes after initial load
@@ -248,14 +268,6 @@ export function DashboardPage() {
 
   const handleSaveProfileName = async (newName) => {
     await updateDisplayName(newName);
-    try {
-      const token = await getIdToken();
-      if (token) {
-        await api.updateProfile(token, { fullName: newName });
-      }
-    } catch {
-      // Firebase profile update already succeeded
-    }
   };
 
   const handleLogout = async () => {
@@ -329,8 +341,72 @@ export function DashboardPage() {
             </p>
           </header>
 
+          {dataError && (
+            <div
+              className="flex items-start gap-2 rounded-lg border border-[var(--warning-border)]/60 bg-[var(--warning-bg)]/40 px-4 py-2.5 text-xs text-[var(--warning-text)]"
+              role="alert"
+            >
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{dataError}</span>
+            </div>
+          )}
+
           {/* Performance Overview */}
           <PerformanceOverview stats={stats} loading={statsLoading} />
+
+          {/* Recent Practice Sessions (only real user records) */}
+          {!statsLoading && recentSessions.length > 0 && (
+            <section
+              aria-labelledby="recent-sessions-heading"
+              className="dashboard-card rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] overflow-hidden"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-5 py-3.5">
+                <div className="flex items-center gap-2">
+                  <History className="h-4 w-4 text-[var(--accent-link)]" aria-hidden="true" />
+                  <h2
+                    id="recent-sessions-heading"
+                    className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]"
+                  >
+                    Recent Practice Sessions
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/history')}
+                  className="text-xs font-medium text-[var(--accent-link)] hover:underline"
+                >
+                  View all
+                </button>
+              </div>
+              <ul className="divide-y divide-[var(--border-subtle)]">
+                {recentSessions.map((session) => (
+                  <li
+                    key={session.id}
+                    className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-xs hover:bg-[var(--surface-elevated)]/60 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-[var(--text-primary)]">
+                        {session.topic || 'Practice Session'}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-subtle)]">
+                        {formatHistoryDate(session.completedAt)} · {session.language || 'English'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-4 tabular-nums">
+                      <span className="text-[var(--text-muted)]">
+                        {formatDurationSeconds(session.elapsedSeconds)}
+                      </span>
+                      {typeof session?.scores?.overallScore === 'number' && (
+                        <span className="rounded border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-2 py-0.5 font-medium text-[var(--text-primary)]">
+                          {session.scores.overallScore}%
+                        </span>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {/* Practice Configuration Grid */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">

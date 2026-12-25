@@ -1,3 +1,4 @@
+import { NavLink } from 'react-router-dom';
 import {
   BarChart3,
   History,
@@ -17,6 +18,7 @@ function SidebarContent({
   onLogout,
   loggingOut,
   onCloseMobile,
+  active = 'dashboard',
 }) {
   const displayName = getDisplayFirstName(user?.displayName, user?.email);
   const initials = getInitials(user?.displayName, user?.email);
@@ -46,47 +48,54 @@ function SidebarContent({
 
         <ul className="space-y-1">
           <li>
-            <button
-              type="button"
+            <NavLink
+              to="/dashboard"
               onClick={onCloseMobile}
-              aria-current="page"
-              className="flex w-full items-center gap-2.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-2.5 py-2 text-sm font-medium text-[var(--accent-text)] transition-all duration-150"
+              className={({ isActive }) =>
+                `flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-all duration-150 ${
+                  isActive
+                    ? 'border border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[var(--accent-text)]'
+                    : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]'
+                }`
+              }
             >
               <LayoutDashboard className="h-4 w-4 shrink-0 text-[var(--accent-link)]" aria-hidden="true" />
               <span>Dashboard</span>
-            </button>
+            </NavLink>
           </li>
 
           <li>
-            <div
-              aria-disabled="true"
-              title="Practice History will be available in an upcoming phase."
-              className="flex w-full cursor-not-allowed items-center justify-between rounded-md px-2.5 py-2 text-sm text-[var(--text-subtle)] select-none"
+            <NavLink
+              to="/history"
+              onClick={onCloseMobile}
+              className={({ isActive }) =>
+                `flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-all duration-150 ${
+                  isActive
+                    ? 'border border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[var(--accent-text)]'
+                    : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]'
+                }`
+              }
             >
-              <span className="flex items-center gap-2.5">
-                <History className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Practice History</span>
-              </span>
-              <span className="rounded border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
-                Soon
-              </span>
-            </div>
+              <History className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Practice History</span>
+            </NavLink>
           </li>
 
           <li>
-            <div
-              aria-disabled="true"
-              title="My Progress will be available in an upcoming phase."
-              className="flex w-full cursor-not-allowed items-center justify-between rounded-md px-2.5 py-2 text-sm text-[var(--text-subtle)] select-none"
+            <NavLink
+              to="/progress"
+              onClick={onCloseMobile}
+              className={({ isActive }) =>
+                `flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-all duration-150 ${
+                  isActive
+                    ? 'border border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[var(--accent-text)]'
+                    : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]'
+                }`
+              }
             >
-              <span className="flex items-center gap-2.5">
-                <BarChart3 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>My Progress</span>
-              </span>
-              <span className="rounded border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
-                Soon
-              </span>
-            </div>
+              <BarChart3 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>My Progress</span>
+            </NavLink>
           </li>
         </ul>
 
