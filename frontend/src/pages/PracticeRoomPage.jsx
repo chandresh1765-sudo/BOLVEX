@@ -246,10 +246,10 @@ function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
       </header>
 
       {/* Main Distraction-Free Practice Layout */}
-      <main className="mx-auto w-full max-w-[1600px] flex-1 px-3 py-4 sm:px-5 lg:px-6">
+      <main className="mx-auto w-full max-w-[1600px] flex-1 px-3 py-3 sm:px-5 lg:px-6">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-start">
           {/* Main focus: large live camera preview filling the screen */}
-          <div className="order-1 lg:col-span-9 animate-fade-up">
+          <div className="order-1 lg:col-span-9 xl:col-span-10 animate-fade-up">
             <CameraStage
               media={media}
               sessionPhase={sessionPhase}
@@ -269,7 +269,7 @@ function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
           </div>
 
           {/* Compact live feedback: right on desktop, bottom on smaller screens */}
-          <div className="order-2 lg:col-span-3 animate-fade-up stagger-1 lg:sticky lg:top-20">
+          <div className="order-2 lg:col-span-3 xl:col-span-2 animate-fade-up stagger-1 lg:sticky lg:top-20">
             <LiveFeedbackPanel
               moduleFlags={moduleFlags}
               visionSignals={visionSignals}

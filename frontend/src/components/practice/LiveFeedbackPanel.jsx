@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  Camera,
   Eye,
   Mic,
   PersonStanding,
@@ -61,6 +62,15 @@ export function LiveFeedbackPanel({
   const voiceModule = activeModules.find((m) => m.id === 'voiceAndSpeech');
   const otherModules = activeModules.filter((m) => m.id !== 'voiceAndSpeech');
 
+  const bodyLabel = visionSignals?.bodyLanguage?.label || '';
+  const captureNote = !cameraActive
+    ? 'Face, shoulders & gestures (when camera is on)'
+    : bodyLabel.includes('Step back') || bodyLabel.includes('not visible')
+      ? 'Face only — step back to show shoulders & gestures'
+      : bodyLabel.includes('gestures visible')
+        ? 'Face, shoulders & hand gestures'
+        : 'Face & upper body · step back for full body';
+
   function resolveVisionSignal(moduleId) {
     if (sessionPhase === 'ready') {
       return { status: 'idle', label: 'Starts when session begins' };
@@ -82,14 +92,14 @@ export function LiveFeedbackPanel({
       aria-labelledby="live-feedback-heading"
       className="dashboard-card rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] overflow-hidden"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-2.5">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-2">
         <h2
           id="live-feedback-heading"
-          className="text-xs font-semibold tracking-[-0.01em] text-[var(--text-primary)]"
+          className="text-[11px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]"
         >
           Live Feedback
         </h2>
-        <span className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-body)] tabular-nums">
+        <span className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-body)] tabular-nums">
           {activeModules.length} active
         </span>
       </div>
@@ -101,10 +111,10 @@ export function LiveFeedbackPanel({
         </div>
       )}
 
-      <div className="space-y-2 p-3">
+      <div className="space-y-1.5 p-2.5">
         {voiceModule && (
           <div
-            className={`rounded-lg border p-3 transition-colors duration-200 ${
+            className={`rounded-lg border p-2.5 transition-colors duration-200 ${
               getBadgeClasses(
                 sessionPhase === 'ready'
                   ? 'idle'
@@ -138,7 +148,7 @@ export function LiveFeedbackPanel({
             </div>
 
             <p
-              className={`mt-1.5 text-[11px] font-medium ${
+              className={`mt-1 text-[11px] font-medium ${
                 getBadgeClasses(
                   sessionPhase === 'ready'
                     ? 'idle'
@@ -154,7 +164,7 @@ export function LiveFeedbackPanel({
             </p>
 
             {/* Real-time microphone level meter */}
-            <div className="mt-2.5">
+            <div className="mt-2">
               <div className="mb-1 flex items-center justify-between text-[10px] text-[var(--text-muted)]">
                 <span>Mic level</span>
                 <span className="tabular-nums">{voiceMetrics.level}%</span>
@@ -170,7 +180,7 @@ export function LiveFeedbackPanel({
             </div>
 
             {/* Real measured voice stats */}
-            <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-[var(--border-subtle)]/80 pt-2 text-center">
+            <div className="mt-2 grid grid-cols-3 gap-1 border-t border-[var(--border-subtle)]/80 pt-2 text-center">
               <div>
                 <p className="text-xs font-semibold text-[var(--text-primary)] tabular-nums">
                   {voiceMetrics.speakingSeconds}s
@@ -204,7 +214,7 @@ export function LiveFeedbackPanel({
         )}
 
         {/* Compact grid on bottom (small screens), single column on right sidebar */}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1">
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-1">
           {otherModules.map((mod) => {
             const Icon = MODULE_ICONS[mod.id] || Eye;
             const signal = resolveVisionSignal(mod.id);
@@ -213,7 +223,7 @@ export function LiveFeedbackPanel({
             return (
               <div
                 key={mod.id}
-                className={`rounded-lg border p-2.5 transition-colors duration-200 ${style.border}`}
+                className={`rounded-lg border p-2 transition-colors duration-200 ${style.border}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-primary)]">
@@ -234,8 +244,21 @@ export function LiveFeedbackPanel({
         </div>
       </div>
 
+      <div className="border-t border-[var(--border-subtle)] bg-[var(--surface-muted)] px-3 py-2 text-[10px] leading-relaxed text-[var(--text-subtle)]">
+        <p className="flex items-start gap-1.5">
+          <Camera className="mt-0.5 h-3 w-3 shrink-0 text-[var(--accent-link)]" aria-hidden="true" />
+          <span>
+            <span className="font-medium text-[var(--text-muted)]">Camera capture:</span>{' '}
+            {captureNote}
+          </span>
+        </p>
+        <p className="mt-1 pl-[18px]">
+          Language &amp; speech feedback uses your mic; eye contact, expression &amp; body language use the camera.
+        </p>
+      </div>
+
       {disabledCount > 0 && (
-        <div className="border-t border-[var(--border-subtle)] bg-[var(--surface-muted)] px-4 py-2 text-[10px] text-[var(--text-subtle)]">
+        <div className="border-t border-[var(--border-subtle)] bg-[var(--surface-muted)] px-3 py-1.5 text-[10px] text-[var(--text-subtle)]">
           {disabledCount} monitoring {disabledCount === 1 ? 'module' : 'modules'} turned off in your dashboard setup.
         </div>
       )}
