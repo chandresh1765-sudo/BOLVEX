@@ -16,7 +16,7 @@ export function SentenceOverlay({
       <div
         aria-live="polite"
         className={`w-full max-w-3xl rounded-xl border px-4 py-3 text-center shadow-xl backdrop-blur-md transition-colors duration-300 sm:px-5 sm:py-3.5 ${
-          completed || allDone
+          completed
             ? 'border-[var(--success-border)]/70 bg-black/70'
             : 'border-white/15 bg-black/65'
         }`}
