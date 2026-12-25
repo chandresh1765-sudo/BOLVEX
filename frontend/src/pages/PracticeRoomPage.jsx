@@ -32,7 +32,7 @@ function formatTimer(totalSeconds) {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-const SENTENCE_TIME_LIMIT_SECONDS = 30;
+const SENTENCE_TIME_LIMIT_SECONDS = 12;
 
 function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
   const { user } = useAuth();
