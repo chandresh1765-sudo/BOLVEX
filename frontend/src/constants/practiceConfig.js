@@ -48,6 +48,24 @@ export const SESSION_DURATIONS = [
 
 export const PRACTICE_LANGUAGES = ['English', 'Hindi', 'Hinglish'];
 
+export const LANGUAGE_LEVELS = [
+  {
+    value: 'Easy',
+    label: 'Easy',
+    description: 'Short, simple sentences to build confidence.',
+  },
+  {
+    value: 'Medium',
+    label: 'Medium',
+    description: 'Balanced phrasing for everyday speaking.',
+  },
+  {
+    value: 'Hard',
+    label: 'Hard',
+    description: 'Longer, more advanced sentences to stretch you.',
+  },
+];
+
 export const DEFAULT_PRACTICE_CONFIG = {
   modules: {
     eyeContact: true,
@@ -60,6 +78,7 @@ export const DEFAULT_PRACTICE_CONFIG = {
   customTopic: '',
   durationMinutes: 5,
   language: 'English',
+  languageLevel: 'Medium',
 };
 
 export const STORAGE_KEYS = {
@@ -73,6 +92,7 @@ export function sanitizePracticeConfig(raw) {
     customTopic: '',
     durationMinutes: DEFAULT_PRACTICE_CONFIG.durationMinutes,
     language: DEFAULT_PRACTICE_CONFIG.language,
+    languageLevel: DEFAULT_PRACTICE_CONFIG.languageLevel,
   };
 
   if (!raw || typeof raw !== 'object') return safe;
@@ -104,6 +124,10 @@ export function sanitizePracticeConfig(raw) {
 
   if (PRACTICE_LANGUAGES.includes(raw.language)) {
     safe.language = raw.language;
+  }
+
+  if (LANGUAGE_LEVELS.some((level) => level.value === raw.languageLevel)) {
+    safe.languageLevel = raw.languageLevel;
   }
 
   return safe;
@@ -140,6 +164,10 @@ export function validatePracticeConfig(config) {
     errors.language = 'Select a valid language.';
   }
 
+  if (!LANGUAGE_LEVELS.some((level) => level.value === config.languageLevel)) {
+    errors.languageLevel = 'Select a valid language level.';
+  }
+
   return {
     isValid: Object.keys(errors).length === 0,
     errors,
@@ -162,6 +190,7 @@ export function buildPracticeSessionPayload(config) {
     topicCategory: config.topic,
     durationMinutes: config.durationMinutes,
     language: config.language,
+    languageLevel: config.languageLevel,
     configuredAt: new Date().toISOString(),
   };
 }

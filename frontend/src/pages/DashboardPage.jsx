@@ -217,6 +217,13 @@ export function DashboardPage() {
     }));
   };
 
+  const handleLanguageLevelChange = (languageLevel) => {
+    setPracticeConfig((prev) => ({
+      ...prev,
+      languageLevel,
+    }));
+  };
+
   const handleStartPractice = async () => {
     const validation = validatePracticeConfig(practiceConfig);
     if (!validation.isValid) {
@@ -236,7 +243,7 @@ export function DashboardPage() {
     await persistConfig(practiceConfig);
 
     const payload = buildPracticeSessionPayload(practiceConfig);
-    navigate('/practice', { state: { sessionConfig: payload } });
+    navigate('/start-practice', { state: { sessionConfig: payload } });
   };
 
   const handleSaveProfileName = async (newName) => {
@@ -290,7 +297,7 @@ export function DashboardPage() {
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
-          <BrandLogo variant="dark" size="sm" />
+          <BrandLogo size="xs" compact />
         </div>
         <div className="flex items-center gap-2">
           <span className="rounded border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-body)]">
@@ -344,35 +351,47 @@ export function DashboardPage() {
                 customTopic={practiceConfig.customTopic}
                 durationMinutes={practiceConfig.durationMinutes}
                 language={practiceConfig.language}
+                languageLevel={practiceConfig.languageLevel}
                 onTopicChange={handleTopicChange}
                 onCustomTopicChange={handleCustomTopicChange}
                 onDurationChange={handleDurationChange}
                 onLanguageChange={handleLanguageChange}
+                onLanguageLevelChange={handleLanguageLevelChange}
                 customTopicError={formErrors.customTopic}
               />
 
               <DeviceReadinessCard />
+            </div>
 
-              {/* Start Practice Action Card */}
-              <div className="animate-fade-up stagger-4 dashboard-card rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5">
-                <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
-                  Next Session Summary
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--text-body)]">
-                  <span className="font-medium text-[var(--text-primary)]">
-                    {enabledCount} {enabledCount === 1 ? 'skill' : 'skills'}
-                  </span>{' '}
-                  · {summaryTopic} ·{' '}
-                  <span className="tabular-nums">{practiceConfig.durationMinutes} min</span> ·{' '}
-                  {practiceConfig.language}
-                </p>
+            {/* Full-width Start Practice Action Card */}
+            <div className="animate-fade-up stagger-4 dashboard-card lg:col-span-12 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:p-6">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                    Next Session Summary
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-[var(--text-body)]">
+                    <span className="font-medium text-[var(--text-primary)]">
+                      {enabledCount} {enabledCount === 1 ? 'skill' : 'skills'}
+                    </span>
+                    <span className="h-1 w-1 rounded-full bg-[var(--border-hover)]" aria-hidden="true" />
+                    <span className="truncate">{summaryTopic}</span>
+                    <span className="h-1 w-1 rounded-full bg-[var(--border-hover)]" aria-hidden="true" />
+                    <span className="tabular-nums">{practiceConfig.durationMinutes} min</span>
+                    <span className="h-1 w-1 rounded-full bg-[var(--border-hover)]" aria-hidden="true" />
+                    <span>{practiceConfig.language}</span>
+                    <span className="h-1 w-1 rounded-full bg-[var(--border-hover)]" aria-hidden="true" />
+                    <span>{practiceConfig.languageLevel}</span>
+                  </div>
+                </div>
 
                 <LiquidGlassButton
                   type="button"
                   variant="primary"
                   borderRadius={10}
                   onClick={handleStartPractice}
-                  className="mt-4 w-full px-4 py-2.5 text-sm font-medium text-white"
+                  className="w-full shrink-0 px-6 py-3 text-sm font-medium text-white sm:w-auto sm:min-w-[200px]"
+                  contentClassName="justify-center"
                 >
                   <span>Start Practice</span>
                   <ArrowRight

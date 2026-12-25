@@ -4,6 +4,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthPage } from './pages/AuthPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { StartPracticePage } from './pages/StartPracticePage';
 import { PracticeRoomPage } from './pages/PracticeRoomPage';
 
 export function App() {
@@ -18,6 +19,14 @@ export function App() {
             element={
               <ProtectedRoute>
                 <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/start-practice"
+            element={
+              <ProtectedRoute>
+                <StartPracticePage />
               </ProtectedRoute>
             }
           />

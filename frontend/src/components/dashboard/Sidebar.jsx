@@ -25,7 +25,7 @@ function SidebarContent({
     <div className="flex h-full flex-col bg-[var(--surface)]">
       {/* Brand header */}
       <div className="flex h-16 items-center justify-between border-b border-[var(--border-subtle)] px-5">
-        <BrandLogo variant="dark" size="sm" />
+        <BrandLogo size="sm" />
         {onCloseMobile && (
           <button
             type="button"

@@ -105,7 +105,7 @@ const PROMPTS = {
   },
 };
 
-export function getPracticeSentences(topicCategory, topicTitle, language = 'English') {
+function getBaseSentences(topicCategory, topicTitle, language = 'English') {
   if (topicCategory === 'Custom Topic') {
     const cleanTopic = (topicTitle || 'my chosen topic').trim();
 
@@ -143,4 +143,29 @@ export function getPracticeSentences(topicCategory, topicTitle, language = 'Engl
 
   const byTopic = PROMPTS[topicCategory] || PROMPTS['General Presentation'];
   return byTopic[language] || byTopic.English;
+}
+
+function orderSentencesByLevel(sentences, level) {
+  if (level !== 'Easy' && level !== 'Hard') return sentences;
+
+  return sentences
+    .map((text, index) => ({ text, index, complexity: text.trim().length }))
+    .sort((a, b) =>
+      level === 'Easy'
+        ? a.complexity - b.complexity || a.index - b.index
+        : b.complexity - a.complexity || b.index - a.index
+    )
+    .map((entry) => entry.text);
+}
+
+export function getPracticeSentences(
+  topicCategory,
+  topicTitle,
+  language = 'English',
+  level = 'Medium'
+) {
+  return orderSentencesByLevel(
+    getBaseSentences(topicCategory, topicTitle, language),
+    level
+  );
 }

@@ -11,9 +11,9 @@ export function SessionSummaryModal({
   open,
   topic,
   language,
+  languageLevel,
   elapsedSeconds,
   sentencesPractised,
-  totalSentences,
   repeatCount,
   voiceMetrics,
   visionSignals,
@@ -54,6 +54,7 @@ export function SessionSummaryModal({
             </h2>
             <p className="text-xs text-[var(--text-muted)]">
               {topic} · {language}
+              {languageLevel ? ` · ${languageLevel}` : ''}
             </p>
           </div>
         </div>
@@ -70,7 +71,7 @@ export function SessionSummaryModal({
             <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-3.5">
               <p className="text-[11px] text-[var(--text-muted)]">Sentences Covered</p>
               <p className="mt-1 text-lg font-semibold text-[var(--text-primary)] tabular-nums">
-                {sentencesPractised} / {totalSentences}
+                {sentencesPractised}
               </p>
             </div>
 

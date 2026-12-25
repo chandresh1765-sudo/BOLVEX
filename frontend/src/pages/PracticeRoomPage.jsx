@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Clock, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -6,20 +6,15 @@ import { BrandLogo } from '../components/BrandLogo';
 import { LiquidGlassButton } from '../components/LiquidGlassButton';
 import { ThemeToggleButton } from '../components/ThemeToggleButton';
 import { CameraStage } from '../components/practice/CameraStage';
-import { SentencePromptCard } from '../components/practice/SentencePromptCard';
 import { LiveFeedbackPanel } from '../components/practice/LiveFeedbackPanel';
 import { SessionSummaryModal } from '../components/practice/SessionSummaryModal';
 import { usePracticeMedia } from '../hooks/usePracticeMedia';
 import { useVoiceSpeechAnalyzer } from '../hooks/useVoiceSpeechAnalyzer';
 import { useVisionAnalyzer } from '../hooks/useVisionAnalyzer';
-import {
-  DEFAULT_PRACTICE_CONFIG,
-  STORAGE_KEYS,
-  buildPracticeSessionPayload,
-  getEnabledModules,
-  sanitizePracticeConfig,
-} from '../constants/practiceConfig';
+import { getEnabledModules } from '../constants/practiceConfig';
 import { getPracticeSentences } from '../constants/practicePrompts';
+import { isSentenceSpokenCorrectly } from '../utils/sentenceMatch';
+import { resolveSessionConfig } from '../utils/sessionConfig';
 
 function formatTimer(totalSeconds) {
   const safe = Math.max(0, totalSeconds);
@@ -28,27 +23,7 @@ function formatTimer(totalSeconds) {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-function resolveSessionConfig(locationState, uid) {
-  if (locationState?.sessionConfig?.moduleFlags) {
-    return locationState.sessionConfig;
-  }
-
-  // Fallback if the student refreshes /practice directly: load their saved per-UID config
-  if (uid) {
-    try {
-      const raw = window.localStorage.getItem(`${STORAGE_KEYS.preferencesPrefix}${uid}`);
-      if (raw) {
-        return buildPracticeSessionPayload(sanitizePracticeConfig(JSON.parse(raw)));
-      }
-    } catch {
-      // Ignore storage errors and fall back to default
-    }
-  }
-
-  return buildPracticeSessionPayload(DEFAULT_PRACTICE_CONFIG);
-}
-
-function PracticeRoomContent({ sessionConfig, onRestartRoom }) {
+function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -63,17 +38,24 @@ function PracticeRoomContent({ sessionConfig, onRestartRoom }) {
       getPracticeSentences(
         sessionConfig.topicCategory,
         sessionConfig.topic,
-        sessionConfig.language
+        sessionConfig.language,
+        sessionConfig.languageLevel
       ),
-    [sessionConfig.topicCategory, sessionConfig.topic, sessionConfig.language]
+    [
+      sessionConfig.topicCategory,
+      sessionConfig.topic,
+      sessionConfig.language,
+      sessionConfig.languageLevel,
+    ]
   );
 
   const totalDurationSeconds = sessionConfig.durationMinutes * 60;
 
-  const [sessionPhase, setSessionPhase] = useState('ready'); // 'ready' | 'active' | 'paused' | 'ended'
+  const [sessionPhase, setSessionPhase] = useState('ready'); // 'ready' | 'active' | 'ended'
   const [remainingSeconds, setRemainingSeconds] = useState(totalDurationSeconds);
   const [currentSentenceIndex, setCurrentSentenceIndex] = useState(0);
   const [maxSentenceReached, setMaxSentenceReached] = useState(0);
+  const [sentenceCompleted, setSentenceCompleted] = useState(false);
   const [repeatCount, setRepeatCount] = useState(0);
 
   // Media stream — requested ONLY when student clicks "Enable Camera & Begin"
@@ -89,13 +71,14 @@ function PracticeRoomContent({ sessionConfig, onRestartRoom }) {
     media.hasVideoTrack &&
     media.cameraEnabled;
 
-  // Real-time audio & speech analyzer
+  // Real-time audio & speech analyzer (speech-to-text also powers sentence progression)
   const voiceMetrics = useVoiceSpeechAnalyzer({
-    enabled: Boolean(moduleFlags.voiceAndSpeech),
+    enabled: true,
     stream: media.stream,
     micEnabled: media.micEnabled,
     active: isRunning,
     language: sessionConfig.language,
+    sentenceKey: currentSentenceIndex,
   });
 
   // Real-time on-device vision analyzer (MediaPipe FaceLandmarker + PoseLandmarker)
@@ -134,37 +117,81 @@ function PracticeRoomContent({ sessionConfig, onRestartRoom }) {
     }
   }, [sessionPhase, remainingSeconds, finishSession]);
 
-  const handleBeginSession = async ({ audioOnly = false } = {}) => {
+  const handleBeginSession = useCallback(async ({ audioOnly = false } = {}) => {
     const ok = await media.startMedia({ audioOnly });
     if (ok) {
       setSessionPhase('active');
     }
-  };
+  }, [media]);
 
-  const handleTogglePause = () => {
-    setSessionPhase((prev) => (prev === 'active' ? 'paused' : 'active'));
-  };
+  // Arriving from the Start Practice page requests camera/mic immediately
+  const autoStartTriggeredRef = useRef(false);
+  useEffect(() => {
+    if (!autoStart || autoStartTriggeredRef.current) return;
+    autoStartTriggeredRef.current = true;
+    handleBeginSession();
+  }, [autoStart, handleBeginSession]);
 
   const handleExit = () => {
     media.stopStream();
     navigate('/dashboard', { replace: true });
   };
 
-  const handleNextSentence = () => {
-    setCurrentSentenceIndex((prev) => {
-      const next = Math.min(sentences.length - 1, prev + 1);
-      setMaxSentenceReached((max) => Math.max(max, next));
-      return next;
-    });
-  };
+  const activeSentence =
+    sentences.length > 0
+      ? sentences[currentSentenceIndex % sentences.length]
+      : '';
 
-  const handlePrevSentence = () => {
-    setCurrentSentenceIndex((prev) => Math.max(0, prev - 1));
-  };
+  // Verify live speech-to-text against the displayed sentence. Only a complete,
+  // accurate reading marks the sentence as done (with a brief hold to avoid
+  // reacting to unstable interim recognition).
+  useEffect(() => {
+    if (
+      !isRunning ||
+      !media.stream ||
+      !media.micEnabled ||
+      sentenceCompleted ||
+      !voiceMetrics.speechApiSupported
+    ) {
+      return undefined;
+    }
 
-  const handleRepeatSentence = () => {
-    setRepeatCount((c) => c + 1);
-  };
+    if (!activeSentence || !isSentenceSpokenCorrectly(activeSentence, voiceMetrics.liveTranscript)) {
+      return undefined;
+    }
+
+    const holdTimer = setTimeout(() => {
+      if (isSentenceSpokenCorrectly(activeSentence, voiceMetrics.liveTranscript)) {
+        setSentenceCompleted(true);
+      }
+    }, 250);
+
+    return () => clearTimeout(holdTimer);
+  }, [
+    isRunning,
+    media.stream,
+    media.micEnabled,
+    sentenceCompleted,
+    voiceMetrics.speechApiSupported,
+    voiceMetrics.liveTranscript,
+    activeSentence,
+  ]);
+
+  // Subtle success beat, then automatically show the next sentence (no limit)
+  useEffect(() => {
+    if (!sentenceCompleted) return undefined;
+
+    const nextTimer = setTimeout(() => {
+      setCurrentSentenceIndex((prev) => {
+        const next = prev + 1;
+        setMaxSentenceReached((max) => Math.max(max, next));
+        return next;
+      });
+      setSentenceCompleted(false);
+    }, 700);
+
+    return () => clearTimeout(nextTimer);
+  }, [sentenceCompleted]);
 
   const elapsedSeconds = totalDurationSeconds - remainingSeconds;
   const timerWarning = sessionPhase === 'active' && remainingSeconds <= 15;
@@ -175,14 +202,14 @@ function PracticeRoomContent({ sessionConfig, onRestartRoom }) {
       <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--surface-muted)] backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-            <BrandLogo variant="dark" size="sm" />
+            <BrandLogo size="sm" compactOnMobile />
             <div className="hidden h-6 w-px bg-[var(--surface-hover)] sm:block" aria-hidden="true" />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
                 Practice Session
               </p>
               <p className="truncate text-[11px] text-[var(--text-muted)]">
-                {sessionConfig.topic} · {sessionConfig.language}
+                {sessionConfig.topic} · {sessionConfig.language} · {sessionConfig.languageLevel}
               </p>
             </div>
           </div>
@@ -195,9 +222,7 @@ function PracticeRoomContent({ sessionConfig, onRestartRoom }) {
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold tabular-nums transition-colors ${
                 timerWarning
                   ? 'border-[var(--danger-border)]/70 bg-[var(--danger-bg)]/50 text-[var(--danger-text)]'
-                  : sessionPhase === 'paused'
-                    ? 'border-[var(--warning-border)]/60 bg-[var(--warning-bg)]/45 text-[var(--warning-strong)]'
-                    : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)]'
+                  : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)]'
               }`}
             >
               <Clock className="h-3.5 w-3.5 text-[var(--accent-link)]" aria-hidden="true" />
@@ -221,36 +246,30 @@ function PracticeRoomContent({ sessionConfig, onRestartRoom }) {
       </header>
 
       {/* Main Distraction-Free Practice Layout */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-          {/* Left: Large Camera Preview + Sentence Prompt */}
-          <div className="lg:col-span-8 space-y-5 animate-fade-up">
+      <main className="mx-auto w-full max-w-[1600px] flex-1 px-3 py-4 sm:px-5 lg:px-6">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-start">
+          {/* Main focus: large live camera preview filling the screen */}
+          <div className="order-1 lg:col-span-9 animate-fade-up">
             <CameraStage
               media={media}
               sessionPhase={sessionPhase}
               onBeginSession={() => handleBeginSession({ audioOnly: false })}
               onRetryMedia={() => handleBeginSession({ audioOnly: false })}
               onContinueAudioOnly={() => handleBeginSession({ audioOnly: true })}
-              onTogglePause={handleTogglePause}
-              onFinishSession={finishSession}
               visionModelState={visionModelState}
               user={user}
               selectedCount={enabledModules.length}
               durationMinutes={sessionConfig.durationMinutes}
-            />
-
-            <SentencePromptCard
-              sentences={sentences}
-              currentIndex={currentSentenceIndex}
+              sentence={activeSentence}
+              sentenceIndex={currentSentenceIndex}
+              sentenceCompleted={sentenceCompleted}
               language={sessionConfig.language}
-              onPrev={handlePrevSentence}
-              onNext={handleNextSentence}
-              onRepeat={handleRepeatSentence}
+              speechSupported={voiceMetrics.speechApiSupported}
             />
           </div>
 
-          {/* Right: Live Feedback Panel (selected modules only) */}
-          <div className="lg:col-span-4 animate-fade-up stagger-1 lg:sticky lg:top-22">
+          {/* Compact live feedback: right on desktop, bottom on smaller screens */}
+          <div className="order-2 lg:col-span-3 animate-fade-up stagger-1 lg:sticky lg:top-20">
             <LiveFeedbackPanel
               moduleFlags={moduleFlags}
               visionSignals={visionSignals}
@@ -268,9 +287,9 @@ function PracticeRoomContent({ sessionConfig, onRestartRoom }) {
         open={sessionPhase === 'ended'}
         topic={sessionConfig.topic}
         language={sessionConfig.language}
+        languageLevel={sessionConfig.languageLevel}
         elapsedSeconds={elapsedSeconds}
         sentencesPractised={maxSentenceReached + 1}
-        totalSentences={sentences.length}
         repeatCount={repeatCount}
         voiceMetrics={voiceMetrics}
         visionSignals={visionSignals}
@@ -296,6 +315,7 @@ export function PracticeRoomPage() {
     <PracticeRoomContent
       key={sessionAttempt}
       sessionConfig={sessionConfig}
+      autoStart={Boolean(location.state?.autoStart)}
       onRestartRoom={() => setSessionAttempt((n) => n + 1)}
     />
   );

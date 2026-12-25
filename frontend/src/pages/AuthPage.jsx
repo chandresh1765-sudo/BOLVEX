@@ -251,6 +251,9 @@ export function AuthPage() {
 
   return (
     <div className="bolvex-ambient-bg min-h-screen flex flex-col justify-between px-5 py-12 sm:px-8">
+      <div className="fixed left-4 top-4 z-40 sm:left-6 sm:top-6">
+        <BrandLogo size="xs" compact />
+      </div>
       <div className="fixed right-4 top-4 z-40 sm:right-6 sm:top-6">
         <ThemeToggleButton />
       </div>
@@ -258,7 +261,7 @@ export function AuthPage() {
       <main className="my-auto flex flex-col items-center">
         {/* Larger BOLVEX Brand & Slogan */}
         <header className="animate-fade-up mb-9 flex flex-col items-center text-center">
-          <BrandLogo variant="dark" size="xl" />
+          <BrandLogo size="xl" />
           <p className="mt-4 text-base sm:text-lg font-medium tracking-[-0.01em] text-[var(--text-body)]">
             <span>Speak better</span>
             <span className="mx-2.5 text-[#3B82F6]" aria-hidden="true">

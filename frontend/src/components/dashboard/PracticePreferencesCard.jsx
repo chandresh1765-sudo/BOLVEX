@@ -1,4 +1,5 @@
 import {
+  LANGUAGE_LEVELS,
   PRACTICE_LANGUAGES,
   PRACTICE_TOPICS,
   SESSION_DURATIONS,
@@ -9,10 +10,12 @@ export function PracticePreferencesCard({
   customTopic,
   durationMinutes,
   language,
+  languageLevel,
   onTopicChange,
   onCustomTopicChange,
   onDurationChange,
   onLanguageChange,
+  onLanguageLevelChange,
   customTopicError,
 }) {
   return (
@@ -28,7 +31,7 @@ export function PracticePreferencesCard({
           Practice Preferences
         </h2>
         <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-          Set the topic, length, and spoken language for your session.
+          Set the topic, length, language, and level for your session.
         </p>
       </div>
 
@@ -147,6 +150,41 @@ export function PracticePreferencesCard({
                   }`}
                 >
                   {item}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Language Level */}
+        <div>
+          <span
+            id="language-level-label"
+            className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+          >
+            Language Level
+          </span>
+          <div
+            role="radiogroup"
+            aria-labelledby="language-level-label"
+            className="grid grid-cols-3 gap-1.5"
+          >
+            {LANGUAGE_LEVELS.map((item) => {
+              const active = languageLevel === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => onLanguageLevelChange(item.value)}
+                  className={`rounded-md px-2 py-2 text-xs font-medium ${
+                    active
+                      ? 'liquid-glass-btn-primary text-white'
+                      : 'liquid-glass-btn text-[var(--text-body)] hover:text-white'
+                  }`}
+                >
+                  {item.label}
                 </button>
               );
             })}

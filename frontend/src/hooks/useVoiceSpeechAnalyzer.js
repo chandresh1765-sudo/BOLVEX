@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { mergeTranscript } from '../utils/sentenceMatch';
 
 const FILLER_REGEX =
   /\b(um+|uh+|er+|ah+|like|basically|actually|literally|you know|matlab|arre|yaar|toh)\b/gi;
@@ -25,6 +26,7 @@ export function useVoiceSpeechAnalyzer({
   micEnabled,
   active, // session running (not paused / not ended)
   language,
+  sentenceKey = 0, // resets the current-sentence transcript when it changes
 }) {
   const [metrics, setMetrics] = useState({
     level: 0, // 0..100
@@ -35,6 +37,7 @@ export function useVoiceSpeechAnalyzer({
     wpm: 0,
     fillerCount: 0,
     transcriptSnippet: '',
+    liveTranscript: '',
     speechApiSupported: Boolean(getSpeechRecognitionConstructor()),
     statusLabel: 'Waiting for mic',
   });
@@ -47,6 +50,8 @@ export function useVoiceSpeechAnalyzer({
   const finalWordsRef = useRef(0);
   const finalFillersRef = useRef(0);
   const lastTranscriptRef = useRef('');
+  const sentenceFinalRef = useRef('');
+  const sentenceInterimRef = useRef('');
 
   // Reset counters when a brand-new session starts (stream transitions from null)
   useEffect(() => {
@@ -58,6 +63,8 @@ export function useVoiceSpeechAnalyzer({
       finalWordsRef.current = 0;
       finalFillersRef.current = 0;
       lastTranscriptRef.current = '';
+      sentenceFinalRef.current = '';
+      sentenceInterimRef.current = '';
       setMetrics({
         level: 0,
         isSpeaking: false,
@@ -67,11 +74,19 @@ export function useVoiceSpeechAnalyzer({
         wpm: 0,
         fillerCount: 0,
         transcriptSnippet: '',
+        liveTranscript: '',
         speechApiSupported: Boolean(getSpeechRecognitionConstructor()),
         statusLabel: 'Waiting for mic',
       });
     }
   }, [stream]);
+
+  // Clear the transcript buffer whenever the displayed sentence changes
+  useEffect(() => {
+    sentenceFinalRef.current = '';
+    sentenceInterimRef.current = '';
+    setMetrics((prev) => (prev.liveTranscript ? { ...prev, liveTranscript: '' } : prev));
+  }, [sentenceKey]);
 
   // Web Audio API RMS volume & speaking/pause detection
   useEffect(() => {
@@ -218,13 +233,23 @@ export function useVoiceSpeechAnalyzer({
               finalFillersRef.current += fillers.length;
             }
             lastTranscriptRef.current = text.trim().slice(-90);
+            sentenceFinalRef.current = mergeTranscript(sentenceFinalRef.current, text);
+            sentenceInterimRef.current = '';
           } else {
-            interimText += text;
+            interimText += ` ${text}`;
           }
         }
-        if (interimText.trim()) {
-          lastTranscriptRef.current = interimText.trim().slice(-90);
+        const interim = interimText.trim();
+        if (interim) {
+          lastTranscriptRef.current = interim.slice(-90);
+          sentenceInterimRef.current = mergeTranscript(sentenceFinalRef.current, interim);
+        } else {
+          sentenceInterimRef.current = '';
         }
+        setMetrics((prev) => ({
+          ...prev,
+          liveTranscript: sentenceInterimRef.current || sentenceFinalRef.current,
+        }));
       };
 
       recognition.onerror = () => {

@@ -6,27 +6,28 @@ import {
   Loader2,
   Mic,
   MicOff,
-  Pause,
-  Play,
   Scan,
   ShieldCheck,
-  Square,
 } from 'lucide-react';
 import { getInitials } from '../../utils/validation';
 import { LiquidGlassButton } from '../LiquidGlassButton';
+import { SentenceOverlay } from './SentenceOverlay';
 
 export function CameraStage({
   media,
-  sessionPhase, // 'ready' | 'active' | 'paused' | 'ended'
+  sessionPhase, // 'ready' | 'active' | 'ended'
   onBeginSession,
   onRetryMedia,
   onContinueAudioOnly,
-  onTogglePause,
-  onFinishSession,
   visionModelState,
   user,
   selectedCount,
   durationMinutes,
+  sentence,
+  sentenceIndex,
+  sentenceCompleted,
+  language,
+  speechSupported,
 }) {
   const [showGuide, setShowGuide] = useState(true);
   const initials = getInitials(user?.displayName, user?.email);
@@ -59,8 +60,8 @@ export function CameraStage({
             className="pointer-events-none absolute inset-0 flex items-center justify-center"
             aria-hidden="true"
           >
-            {/* Subtle corner framing brackets */}
-            <div className="relative h-[78%] w-[64%] max-w-[540px]">
+            {/* Subtle corner framing brackets, kept above the sentence overlay */}
+            <div className="relative h-[62%] w-[52%] max-w-[620px] -translate-y-5">
               <span className="absolute left-0 top-0 h-5 w-5 border-l-2 border-t-2 border-white/35 rounded-tl-md" />
               <span className="absolute right-0 top-0 h-5 w-5 border-r-2 border-t-2 border-white/35 rounded-tr-md" />
               <span className="absolute bottom-0 left-0 h-5 w-5 border-b-2 border-l-2 border-white/35 rounded-bl-md" />
@@ -78,13 +79,13 @@ export function CameraStage({
               <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)]/90 px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] backdrop-blur-sm">
                 <span
                   className={`h-2 w-2 rounded-full ${
-                    sessionPhase === 'paused'
-                      ? 'bg-[var(--warning-icon)]'
-                      : 'bg-[var(--success-text)] animate-pulse'
+                    sessionPhase === 'active'
+                      ? 'bg-[var(--success-text)] animate-pulse'
+                      : 'bg-[var(--text-subtle)]'
                   }`}
                   aria-hidden="true"
                 />
-                {sessionPhase === 'paused' ? 'Paused' : 'Live session'}
+                {sessionPhase === 'active' ? 'Live session' : 'Session ended'}
               </span>
 
               {visionModelState === 'loading' && (
@@ -196,6 +197,19 @@ export function CameraStage({
             </div>
           </div>
         )}
+
+        {/* Floating sentence prompt over the live camera feed */}
+        {sessionPhase === 'active' && (
+          <SentenceOverlay
+            sentence={sentence}
+            currentIndex={sentenceIndex}
+            language={language}
+            completed={sentenceCompleted}
+            active={isStreaming}
+            micEnabled={media.micEnabled}
+            speechSupported={speechSupported}
+          />
+        )}
       </div>
 
       {/* Inline non-blocking notice if video failed and fell back to audio */}
@@ -268,45 +282,10 @@ export function CameraStage({
           </LiquidGlassButton>
         </div>
 
-        <div className="flex items-center gap-2">
-          {(sessionPhase === 'active' || sessionPhase === 'paused') && (
-            <>
-              <LiquidGlassButton
-                type="button"
-                variant="clear"
-                useWebGL={false}
-                borderRadius={8}
-                onClick={onTogglePause}
-                contentClassName="gap-1.5"
-                className="px-3 py-2 text-xs font-medium text-[var(--text-primary)]"
-              >
-                {sessionPhase === 'paused' ? (
-                  <>
-                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Resume</span>
-                  </>
-                ) : (
-                  <>
-                    <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Pause</span>
-                  </>
-                )}
-              </LiquidGlassButton>
-
-              <LiquidGlassButton
-                type="button"
-                variant="danger"
-                borderRadius={8}
-                onClick={onFinishSession}
-                contentClassName="gap-1.5"
-                className="px-3 py-2 text-xs font-medium text-white"
-              >
-                <Square className="h-3 w-3 fill-current" aria-hidden="true" />
-                <span>End Session</span>
-              </LiquidGlassButton>
-            </>
-          )}
-        </div>
+        <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+          <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-link)]" aria-hidden="true" />
+          Local only · Not recorded
+        </span>
       </div>
     </section>
   );

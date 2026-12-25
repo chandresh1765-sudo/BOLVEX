@@ -7,8 +7,8 @@
   --color-surface-elevated: var(--surface-elevated);
   --color-border-subtle: var(--border-subtle);
   --color-border-strong: var(--border-strong);
-  --color-accent: #2563eb;
-  --color-accent-hover: #1d4ed8;
+  --color-accent: #0b7fd1;
+  --color-accent-hover: #0369a1;
 }
 
 :root,
@@ -30,8 +30,8 @@
   --text-body: #d4d4d8;
   --text-muted: #a1a1aa;
   --text-subtle: #71717a;
-  --accent-text: #93c5fd;
-  --accent-link: #60a5fa;
+  --accent-text: #7dd3fc;
+  --accent-link: #38bdf8;
   --success-text: #4ade80;
   --success-border: #166534;
   --success-bg: #052e16;
@@ -69,8 +69,8 @@
   --text-body: #374151;
   --text-muted: #5b6474;
   --text-subtle: #717b8c;
-  --accent-text: #1d4ed8;
-  --accent-link: #2563eb;
+  --accent-text: #0369a1;
+  --accent-link: #0284c7;
   --success-text: #15803d;
   --success-border: #86efac;
   --success-bg: #f0fdf4;

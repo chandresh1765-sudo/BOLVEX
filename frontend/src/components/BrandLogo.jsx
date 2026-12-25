@@ -1,73 +1,81 @@
-export function BrandLogo({ variant = 'dark', size = 'md', showTagline = false }) {
-  const isLightBg = variant === 'light';
+import { Link } from 'react-router-dom';
+import { useTheme } from '../context/ThemeContext';
 
-  const sizeMap = {
-    sm: {
-      box: 'h-8 w-8 rounded-md',
-      svg: 'h-4.5 w-4.5',
-      text: 'text-[16px] tracking-[0.07em]',
-      gap: 'gap-2.5',
-      tagline: 'text-[11px]',
-    },
-    md: {
-      box: 'h-9 w-9 rounded-md',
-      svg: 'h-5 w-5',
-      text: 'text-[18px] tracking-[0.07em]',
-      gap: 'gap-3',
-      tagline: 'text-[11px]',
-    },
-    lg: {
-      box: 'h-11 w-11 rounded-lg',
-      svg: 'h-6 w-6',
-      text: 'text-[22px] tracking-[0.08em]',
-      gap: 'gap-3',
-      tagline: 'text-xs',
-    },
-    xl: {
-      box: 'h-14 w-14 rounded-xl',
-      svg: 'h-8 w-8',
-      text: 'text-4xl sm:text-[44px] tracking-[0.09em]',
-      gap: 'gap-4',
-      tagline: 'text-sm',
-    },
-  };
+const SIZE_CLASSES = {
+  xs: 'h-7',
+  sm: 'h-8',
+  md: 'h-10',
+  lg: 'h-14',
+  xl: 'h-14 sm:h-20',
+};
 
-  const s = sizeMap[size] || sizeMap.md;
+const WORDMARK_SRC = {
+  dark: '/assets/bolvex-logo.png', // navy wordmark for light backgrounds
+  light: '/assets/bolvex-logo-light.png', // light wordmark for dark backgrounds
+};
+
+const LETTERMARK_SRC = {
+  dark: '/assets/bolvex-mark.png',
+  light: '/assets/bolvex-mark-light.png',
+};
+
+/**
+ * Official BOLVEX brand logo. Links back to the homepage.
+ *
+ * variant: 'auto' (matches active theme) | 'dark' (for light surfaces) | 'light' (for dark surfaces)
+ * compact: show only the standalone B lettermark
+ * compactOnMobile: B lettermark on small screens, full logo from sm upwards
+ */
+export function BrandLogo({
+  variant = 'auto',
+  size = 'md',
+  compact = false,
+  compactOnMobile = false,
+  className = '',
+  linkTo = '/',
+  showTagline = false,
+}) {
+  const { isDark } = useTheme();
+  const tone = variant === 'dark' || variant === 'light' ? variant : isDark ? 'light' : 'dark';
+  const sizeClass = SIZE_CLASSES[size] || SIZE_CLASSES.md;
+  const imageClass = 'h-full w-auto max-w-full object-contain';
 
   return (
-    <div className={`inline-flex items-center ${s.gap} select-none`}>
-      <span
-        className={`${s.box} inline-flex items-center justify-center shrink-0 ${
-          isLightBg
-            ? 'bg-[var(--surface)] border border-[var(--border-subtle)]'
-            : 'bg-[var(--surface)] border border-[var(--border-strong)]'
-        }`}
-        aria-hidden="true"
-      >
-        <svg viewBox="0 0 24 24" className={s.svg} fill="none">
-          <rect x="4.5" y="4" width="5" height="16" rx="1.5" fill="var(--switch-knob)" />
-          <rect x="12.5" y="8" width="6.5" height="12" rx="1.5" fill="#2563EB" />
-          <circle cx="15.75" cy="4.75" r="1.75" fill="var(--accent-link)" />
-        </svg>
-      </span>
-      <span className="flex flex-col leading-none">
-        <span
-          className={`${s.text} font-bold ${
-            isLightBg ? 'text-[var(--text-primary)]' : 'text-[var(--text-primary)]'
-          }`}
-        >
-          BOLVEX
-        </span>
-        {showTagline && (
-          <span
-            className={`mt-1.5 font-medium ${s.tagline} ${
-              isLightBg ? 'text-[var(--text-subtle)]' : 'text-[var(--text-muted)]'
-            }`}
-          >
-            Communication Coach
-          </span>
-        )}
-      </span>
-    </div>
+    <Link
+      to={linkTo}
+      aria-label="BOLVEX — Home"
+      className={`inline-flex shrink-0 items-center rounded-md select-none transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38bdf8] ${sizeClass} ${className}`}
+    >
+      {compact ? (
+        <img
+          src={LETTERMARK_SRC[tone]}
+          alt="BOLVEX"
+          className={imageClass}
+          draggable="false"
+        />
+      ) : compactOnMobile ? (
+        <>
+          <img
+            src={LETTERMARK_SRC[tone]}
+            alt="BOLVEX"
+            className={`${imageClass} sm:hidden`}
+            draggable="false"
+          />
+          <img
+            src={WORDMARK_SRC[tone]}
+            alt="BOLVEX — AI Speaking Coach"
+            className={`${imageClass} hidden sm:block`}
+            draggable="false"
+          />
+        </>
+      ) : (
+        <img
+          src={WORDMARK_SRC[tone]}
+          alt="BOLVEX — AI Speaking Coach"
+          className={imageClass}
+          draggable="false"
+        />
+      )}
+    </Link>
   );
 }

@@ -24,6 +24,7 @@ export const practiceConfigSchema = z
       z.literal(10),
     ]),
     language: z.enum(['English', 'Hindi', 'Hinglish']),
+    languageLevel: z.enum(['Easy', 'Medium', 'Hard']).optional().default('Medium'),
   })
   .refine((data) => Object.values(data.modules).some(Boolean), {
     message: 'At least one monitoring feature must be enabled.',

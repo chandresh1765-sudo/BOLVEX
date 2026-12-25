@@ -8,7 +8,7 @@ export function ProtectedRoute({ children }) {
   if (loading) {
     return (
       <div className="bolvex-ambient-bg min-h-screen flex flex-col items-center justify-center px-4">
-        <BrandLogo variant="dark" size="lg" />
+        <BrandLogo size="lg" />
         <p className="mt-4 text-sm text-[var(--text-muted)]">Loading your workspace...</p>
       </div>
     );
