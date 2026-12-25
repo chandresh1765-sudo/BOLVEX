@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Allow: /auth
+Disallow: /dashboard
+Disallow: /start-practice
+Disallow: /practice
+Disallow: /history
+Disallow: /progress
+
+Sitemap: https://bolvex.vercel.app/sitemap.xml

@@ -1,4 +1,4 @@
-import { CheckCircle2, Mic, MicOff } from 'lucide-react';
+import { CheckCircle2, Clock, Mic, MicOff } from 'lucide-react';
 
 export function SentenceOverlay({
   sentence,
@@ -8,8 +8,14 @@ export function SentenceOverlay({
   active,
   micEnabled,
   speechSupported,
+  timeLeft,
+  timeLimit,
 }) {
   if (!sentence) return null;
+
+  const showTimer = typeof timeLeft === 'number' && typeof timeLimit === 'number';
+  const lowTime = showTimer && timeLeft <= 5 && !completed;
+  const progress = showTimer && timeLimit > 0 ? Math.max(0, Math.min(100, (timeLeft / timeLimit) * 100)) : 100;
 
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3 pb-3 sm:px-5 sm:pb-4">
@@ -47,7 +53,14 @@ export function SentenceOverlay({
                 ? 'Speech recognition unavailable in this browser'
                 : !micEnabled
                   ? 'Unmute microphone to continue'
-                  : 'Read aloud to continue'}
+                  : 'Read the full sentence aloud'}
+            </span>
+          )}
+
+          {showTimer && !completed && (
+            <span className={`inline-flex items-center gap-1 tabular-nums ${lowTime ? 'text-amber-300' : 'text-white/70'}`}>
+              <Clock className="h-3 w-3" aria-hidden="true" />
+              {timeLeft}s
             </span>
           )}
         </div>
@@ -61,6 +74,15 @@ export function SentenceOverlay({
         >
           &ldquo;{sentence}&rdquo;
         </p>
+
+        {showTimer && (
+          <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-white/15" aria-hidden="true">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${completed ? 'bg-[var(--success-text)]' : lowTime ? 'bg-amber-300' : 'bg-[var(--accent-link)]'}`}
+              style={{ width: `${completed ? 100 : progress}%` }}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

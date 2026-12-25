@@ -32,6 +32,8 @@ function formatTimer(totalSeconds) {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
+const SENTENCE_TIME_LIMIT_SECONDS = 30;
+
 function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -65,6 +67,7 @@ function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
   const [currentSentenceIndex, setCurrentSentenceIndex] = useState(0);
   const [maxSentenceReached, setMaxSentenceReached] = useState(0);
   const [sentenceCompleted, setSentenceCompleted] = useState(false);
+  const [sentenceTimeLeft, setSentenceTimeLeft] = useState(SENTENCE_TIME_LIMIT_SECONDS);
   const [repeatCount, setRepeatCount] = useState(0);
   const [completedSummary, setCompletedSummary] = useState(null);
   const [saveState, setSaveState] = useState('idle'); // 'idle' | 'saving' | 'saved' | 'local'
@@ -265,6 +268,24 @@ function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
     activeSentence,
   ]);
 
+  // Per-sentence countdown: auto-move on when time runs out (or keep success path)
+  useEffect(() => {
+    if (!isRunning || sentenceCompleted) return undefined;
+
+    setSentenceTimeLeft(SENTENCE_TIME_LIMIT_SECONDS);
+    const timer = setInterval(() => {
+      setSentenceTimeLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [isRunning, sentenceCompleted, currentSentenceIndex]);
+
   // Subtle success beat, then automatically show the next sentence (no limit)
   useEffect(() => {
     if (!sentenceCompleted) return undefined;
@@ -280,6 +301,21 @@ function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
 
     return () => clearTimeout(nextTimer);
   }, [sentenceCompleted]);
+
+  // If the timer hits zero without a successful match, move to the next sentence
+  useEffect(() => {
+    if (!isRunning || sentenceCompleted || sentenceTimeLeft !== 0) return;
+    const skipTimer = setTimeout(() => {
+      setCurrentSentenceIndex((prev) => {
+        const next = prev + 1;
+        setMaxSentenceReached((max) => Math.max(max, next));
+        return next;
+      });
+      setSentenceCompleted(false);
+      setSentenceTimeLeft(SENTENCE_TIME_LIMIT_SECONDS);
+    }, 250);
+    return () => clearTimeout(skipTimer);
+  }, [isRunning, sentenceCompleted, sentenceTimeLeft]);
 
   const elapsedSeconds = totalDurationSeconds - remainingSeconds;
   const timerWarning = sessionPhase === 'active' && remainingSeconds <= 15;
@@ -353,6 +389,8 @@ function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
               sentenceCompleted={sentenceCompleted}
               language={sessionConfig.language}
               speechSupported={voiceMetrics.speechApiSupported}
+              sentenceTimeLeft={sentenceTimeLeft}
+              sentenceTimeLimit={SENTENCE_TIME_LIMIT_SECONDS}
             />
           </div>
 

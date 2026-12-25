@@ -61,6 +61,7 @@ export function AuthPage() {
     isFirebaseConfigured,
     isGoogleAuthEnabled,
     missingFirebaseVars,
+    invalidFirebaseVars,
     signIn,
     signUp,
     signInWithGoogle,
@@ -218,13 +219,25 @@ export function AuthPage() {
   };
 
   const handleGoogleSignIn = async () => {
+    console.log('[BOLVEX Auth] Continue with Google button clicked', {
+      isFirebaseConfigured,
+      isGoogleAuthEnabled,
+      busy,
+      googleSubmitting,
+      submitting,
+    });
     setFormError('');
     setFormSuccess('');
     setGoogleSubmitting(true);
     try {
       await signInWithGoogle();
+      console.log('[BOLVEX Auth] Redirecting to /dashboard');
       navigate('/dashboard', { replace: true });
     } catch (error) {
+      console.error('[BOLVEX Auth] Google sign-in error:', {
+        code: error?.code || 'unknown',
+        message: error?.message || 'No error message',
+      });
       setFormError(getFirebaseErrorMessage(error));
     } finally {
       setGoogleSubmitting(false);
@@ -346,23 +359,24 @@ export function AuthPage() {
                 />
                 <div className="space-y-1">
                   <p className="font-medium text-[var(--warning-text)]">
-                    Firebase Authentication is not configured
+                    Firebase Authentication is misconfigured
                   </p>
-                  <p className="text-xs leading-relaxed text-[var(--warning-text)]/90">
-                    Copy{' '}
-                    <code className="rounded bg-[var(--warning-border)]/60 px-1 py-0.5 font-mono text-[11px]">
-                      frontend/.env.example
-                    </code>{' '}
-                    to{' '}
-                    <code className="rounded bg-[var(--warning-border)]/60 px-1 py-0.5 font-mono text-[11px]">
-                      frontend/.env
-                    </code>{' '}
-                    and set:{' '}
-                    <span className="font-mono text-[11px]">
-                      {missingFirebaseVars.join(', ')}
-                    </span>
-                    .
-                  </p>
+                  {missingFirebaseVars.length > 0 && (
+                    <p className="text-xs leading-relaxed text-[var(--warning-text)]/90">
+                      Missing:{' '}
+                      <span className="font-mono text-[11px]">
+                        {missingFirebaseVars.join(', ')}
+                      </span>
+                    </p>
+                  )}
+                  {invalidFirebaseVars.length > 0 && (
+                    <p className="text-xs leading-relaxed text-[var(--warning-text)]/90">
+                      Invalid format (check for pasted placeholder text or spaces):{' '}
+                      <span className="font-mono text-[11px]">
+                        {invalidFirebaseVars.join(', ')}
+                      </span>
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

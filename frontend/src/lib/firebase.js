@@ -2,13 +2,25 @@ import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
+function cleanEnvValue(value) {
+  if (!value) return '';
+  let cleaned = String(value).trim();
+  if (
+    (cleaned.startsWith('"') && cleaned.endsWith('"')) ||
+    (cleaned.startsWith("'") && cleaned.endsWith("'"))
+  ) {
+    cleaned = cleaned.slice(1, -1).trim();
+  }
+  return cleaned;
+}
+
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY?.trim(),
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN?.trim(),
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID?.trim(),
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET?.trim(),
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID?.trim(),
-  appId: import.meta.env.VITE_FIREBASE_APP_ID?.trim(),
+  apiKey: cleanEnvValue(import.meta.env.VITE_FIREBASE_API_KEY),
+  authDomain: cleanEnvValue(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN),
+  projectId: cleanEnvValue(import.meta.env.VITE_FIREBASE_PROJECT_ID),
+  storageBucket: cleanEnvValue(import.meta.env.VITE_FIREBASE_STORAGE_BUCKET),
+  messagingSenderId: cleanEnvValue(import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID),
+  appId: cleanEnvValue(import.meta.env.VITE_FIREBASE_APP_ID),
 };
 
 const REQUIRED_ENV_KEYS = [
@@ -22,11 +34,27 @@ export const missingFirebaseVars = REQUIRED_ENV_KEYS.filter(([, value]) => !valu
   ([key]) => key
 );
 
-export const isFirebaseConfigured = missingFirebaseVars.length === 0;
+// Catch accidentally pasted placeholder phrases or malformed values (e.g. spaces/wrong format)
+export const invalidFirebaseVars = [];
+if (firebaseConfig.apiKey && (/\s/.test(firebaseConfig.apiKey) || !firebaseConfig.apiKey.startsWith('AIza'))) {
+  invalidFirebaseVars.push('VITE_FIREBASE_API_KEY');
+}
+if (firebaseConfig.authDomain && (/\s/.test(firebaseConfig.authDomain) || !firebaseConfig.authDomain.includes('.'))) {
+  invalidFirebaseVars.push('VITE_FIREBASE_AUTH_DOMAIN');
+}
+if (firebaseConfig.projectId && !/^[a-z0-9-]+$/i.test(firebaseConfig.projectId)) {
+  invalidFirebaseVars.push('VITE_FIREBASE_PROJECT_ID');
+}
+if (firebaseConfig.appId && !/^\d+:\d+:[a-z]+:[0-9a-f]+$/i.test(firebaseConfig.appId)) {
+  invalidFirebaseVars.push('VITE_FIREBASE_APP_ID');
+}
+
+export const isFirebaseConfigured =
+  missingFirebaseVars.length === 0 && invalidFirebaseVars.length === 0;
 
 export const isGoogleAuthEnabled =
   isFirebaseConfigured &&
-  import.meta.env.VITE_FIREBASE_GOOGLE_ENABLED === 'true';
+  cleanEnvValue(import.meta.env.VITE_FIREBASE_GOOGLE_ENABLED) === 'true';
 
 let app = null;
 let auth = null;
@@ -70,9 +98,10 @@ export function getFirebaseErrorMessage(error) {
     'auth/requires-recent-login': 'For your security, please sign out and sign in again to complete this action.',
   };
 
+  const rawMessage = error?.message || '';
   if (messages[code]) return messages[code];
-  if (code) {
-    return `Unable to complete the request right now (Firebase error: ${code}). Please try again.`;
+  if (code || rawMessage) {
+    return `${code ? `[${code}] ` : ''}${rawMessage || 'Authentication failed. Please try again.'}`;
   }
   return 'Unable to complete the request right now. Please try again.';
 }

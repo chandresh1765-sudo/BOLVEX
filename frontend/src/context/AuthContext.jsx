@@ -12,6 +12,7 @@ import {
 import {
   auth,
   googleProvider,
+  invalidFirebaseVars,
   isFirebaseConfigured,
   isGoogleAuthEnabled,
   missingFirebaseVars,
@@ -83,16 +84,34 @@ export function AuthProvider({ children }) {
   }, []);
 
   const signInWithGoogle = useCallback(async () => {
+    console.log('[BOLVEX Auth] signInWithGoogle() called', {
+      hasAuth: Boolean(auth),
+      hasGoogleProvider: Boolean(googleProvider),
+      isFirebaseConfigured,
+      isGoogleAuthEnabled,
+    });
+
     if (!auth || !googleProvider) {
-      throw Object.assign(new Error('Google sign-in is not configured.'), {
+      const err = Object.assign(new Error('Google sign-in is not configured.'), {
         code: 'auth/operation-not-allowed',
       });
+      console.error('[BOLVEX Auth] Missing auth or googleProvider', err);
+      throw err;
     }
+
+    console.log('[BOLVEX Auth] Invoking signInWithPopup...');
     const credential = await signInWithPopup(auth, googleProvider);
-    // Save user profile (name, email, createdAt) to Cloud Firestore using Auth UID
-    await ensureUserProfile(credential.user, { providerOverride: 'google.com' }).catch((err) => {
-      console.warn('[BOLVEX] Firestore Google profile sync skipped:', err?.code || err?.message);
+    console.log('[BOLVEX Auth] signInWithPopup succeeded', {
+      uid: credential.user?.uid,
+      providerId: credential.providerId,
     });
+
+    // Save user profile (name, email, createdAt) to Cloud Firestore using Auth UID
+    console.log('[BOLVEX Auth] Syncing user profile to Firestore...');
+    await ensureUserProfile(credential.user, { providerOverride: 'google.com' }).catch((err) => {
+      console.warn('[BOLVEX Auth] Firestore Google profile sync skipped:', err?.code || err?.message);
+    });
+    console.log('[BOLVEX Auth] Google login flow completed');
     return credential.user;
   }, []);
 
@@ -142,6 +161,7 @@ export function AuthProvider({ children }) {
     isFirebaseConfigured,
     isGoogleAuthEnabled,
     missingFirebaseVars,
+    invalidFirebaseVars,
     signIn,
     signUp,
     signInWithGoogle,
