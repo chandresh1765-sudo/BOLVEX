@@ -26,10 +26,9 @@ export function CameraStage({
   sentence,
   sentenceIndex,
   sentenceCompleted,
+  sentenceProgress,
   language,
   speechSupported,
-  sentenceTimeLeft,
-  sentenceTimeLimit,
 }) {
   const [showGuide, setShowGuide] = useState(true);
   const initials = getInitials(user?.displayName, user?.email);
@@ -210,8 +209,7 @@ export function CameraStage({
             active={isStreaming}
             micEnabled={media.micEnabled}
             speechSupported={speechSupported}
-            timeLeft={sentenceTimeLeft}
-            timeLimit={sentenceTimeLimit}
+            matchedFlags={sentenceProgress?.matchedFlags || []}
           />
         )}
       </div>

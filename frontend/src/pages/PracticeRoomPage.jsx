@@ -13,7 +13,7 @@ import { useVoiceSpeechAnalyzer } from '../hooks/useVoiceSpeechAnalyzer';
 import { useVisionAnalyzer } from '../hooks/useVisionAnalyzer';
 import { getEnabledModules } from '../constants/practiceConfig';
 import { getPracticeSentences } from '../constants/practicePrompts';
-import { isSentenceSpokenCorrectly } from '../utils/sentenceMatch';
+import { getSentenceMatchProgress } from '../utils/sentenceMatch';
 import { resolveSessionConfig } from '../utils/sessionConfig';
 import { appendPracticeSession } from '../utils/practiceHistory';
 import {
@@ -31,8 +31,6 @@ function formatTimer(totalSeconds) {
   const secs = safe % 60;
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
-
-const SENTENCE_TIME_LIMIT_SECONDS = 12;
 
 function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
   const { user } = useAuth();
@@ -67,7 +65,6 @@ function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
   const [currentSentenceIndex, setCurrentSentenceIndex] = useState(0);
   const [maxSentenceReached, setMaxSentenceReached] = useState(0);
   const [sentenceCompleted, setSentenceCompleted] = useState(false);
-  const [sentenceTimeLeft, setSentenceTimeLeft] = useState(SENTENCE_TIME_LIMIT_SECONDS);
   const [repeatCount, setRepeatCount] = useState(0);
   const [completedSummary, setCompletedSummary] = useState(null);
   const [saveState, setSaveState] = useState('idle'); // 'idle' | 'saving' | 'saved' | 'local'
@@ -233,6 +230,11 @@ function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
       ? sentences[currentSentenceIndex % sentences.length]
       : '';
 
+  const sentenceProgress = useMemo(
+    () => getSentenceMatchProgress(activeSentence, voiceMetrics.liveTranscript),
+    [activeSentence, voiceMetrics.liveTranscript]
+  );
+
   // Verify live speech-to-text against the displayed sentence. Only a complete,
   // accurate reading marks the sentence as done (with a brief hold to avoid
   // reacting to unstable interim recognition).
@@ -247,15 +249,13 @@ function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
       return undefined;
     }
 
-    if (!activeSentence || !isSentenceSpokenCorrectly(activeSentence, voiceMetrics.liveTranscript)) {
+    if (!activeSentence || !sentenceProgress.isComplete) {
       return undefined;
     }
 
     const holdTimer = setTimeout(() => {
-      if (isSentenceSpokenCorrectly(activeSentence, voiceMetrics.liveTranscript)) {
-        setSentenceCompleted(true);
-      }
-    }, 250);
+      setSentenceCompleted(true);
+    }, 200);
 
     return () => clearTimeout(holdTimer);
   }, [
@@ -264,27 +264,9 @@ function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
     media.micEnabled,
     sentenceCompleted,
     voiceMetrics.speechApiSupported,
-    voiceMetrics.liveTranscript,
     activeSentence,
+    sentenceProgress.isComplete,
   ]);
-
-  // Per-sentence countdown: auto-move on when time runs out (or keep success path)
-  useEffect(() => {
-    if (!isRunning || sentenceCompleted) return undefined;
-
-    setSentenceTimeLeft(SENTENCE_TIME_LIMIT_SECONDS);
-    const timer = setInterval(() => {
-      setSentenceTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [isRunning, sentenceCompleted, currentSentenceIndex]);
 
   // Subtle success beat, then automatically show the next sentence (no limit)
   useEffect(() => {
@@ -301,21 +283,6 @@ function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
 
     return () => clearTimeout(nextTimer);
   }, [sentenceCompleted]);
-
-  // If the timer hits zero without a successful match, move to the next sentence
-  useEffect(() => {
-    if (!isRunning || sentenceCompleted || sentenceTimeLeft !== 0) return;
-    const skipTimer = setTimeout(() => {
-      setCurrentSentenceIndex((prev) => {
-        const next = prev + 1;
-        setMaxSentenceReached((max) => Math.max(max, next));
-        return next;
-      });
-      setSentenceCompleted(false);
-      setSentenceTimeLeft(SENTENCE_TIME_LIMIT_SECONDS);
-    }, 250);
-    return () => clearTimeout(skipTimer);
-  }, [isRunning, sentenceCompleted, sentenceTimeLeft]);
 
   const elapsedSeconds = totalDurationSeconds - remainingSeconds;
   const timerWarning = sessionPhase === 'active' && remainingSeconds <= 15;
@@ -387,10 +354,9 @@ function PracticeRoomContent({ sessionConfig, autoStart, onRestartRoom }) {
               sentence={activeSentence}
               sentenceIndex={currentSentenceIndex}
               sentenceCompleted={sentenceCompleted}
+              sentenceProgress={sentenceProgress}
               language={sessionConfig.language}
               speechSupported={voiceMetrics.speechApiSupported}
-              sentenceTimeLeft={sentenceTimeLeft}
-              sentenceTimeLimit={SENTENCE_TIME_LIMIT_SECONDS}
             />
           </div>
 

@@ -70,6 +70,7 @@ export function DashboardPage() {
     totalPracticeMinutes: 0,
     lastPracticeDate: null,
     overallProgress: null,
+    joinedDate: user?.metadata?.creationTime || null,
   });
   const [recentSessions, setRecentSessions] = useState([]);
   const [statsLoading, setStatsLoading] = useState(true);
@@ -100,9 +101,10 @@ export function DashboardPage() {
         setPracticeConfig(cached);
       }
 
+      const joinedDate = user?.metadata?.creationTime || null;
       const localSessions = readPracticeHistory(user?.uid);
       if (active) {
-        setStats(computePracticeStats(localSessions));
+        setStats({ ...computePracticeStats(localSessions), joinedDate });
         setRecentSessions(localSessions.slice(0, 3));
       }
 
@@ -122,7 +124,11 @@ export function DashboardPage() {
         if (!active) return;
 
         const merged = mergePracticeSessions(cloudSessions, localSessions);
-        setStats(computePracticeStats(merged));
+        const resolvedJoinedDate =
+          user?.metadata?.creationTime ||
+          profile?.createdAt ||
+          null;
+        setStats({ ...computePracticeStats(merged), joinedDate: resolvedJoinedDate });
         setRecentSessions(merged.slice(0, 3));
 
         if (profile?.practiceConfig) {

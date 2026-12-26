@@ -9,21 +9,39 @@ export function normalizeSpokenText(text) {
     .trim();
 }
 
+function tokenize(text) {
+  return normalizeSpokenText(text).split(' ').filter(Boolean);
+}
+
+function tokensMatch(spoken, target) {
+  if (!spoken || !target) return false;
+  if (spoken === target) return true;
+  // Tolerate minor STT variations (plural/tense/recognition slips) for longer words.
+  if (target.length >= 4 && spoken.length >= 4) {
+    if (spoken.startsWith(target) || target.startsWith(spoken)) {
+      return Math.abs(spoken.length - target.length) <= 2;
+    }
+  }
+  return false;
+}
+
 /**
  * Combines successive Web Speech API fragments without duplicating overlapping
  * words (Chrome often re-emits the tail of the previous hypothesis).
  */
 export function mergeTranscript(previous, incoming) {
-  const prev = (previous || '').trim();
-  const next = (incoming || '').trim();
+  const prev = String(previous || '').trim();
+  const next = String(incoming || '').trim();
   if (!prev) return next;
   if (!next) return prev;
 
   const a = normalizeSpokenText(prev);
-  const b = normalizeSpokenText(incoming || next);
+  const b = normalizeSpokenText(next);
+  if (!a) return next;
+  if (!b) return prev;
   if (a === b) return prev.length >= next.length ? prev : next;
-  if (b.endsWith(a) || b.includes(a)) return next;
-  if (a.endsWith(b)) return prev;
+  if (b.includes(a)) return next;
+  if (a.includes(b)) return prev;
 
   const aWords = a.split(' ');
   const bWords = b.split(' ');
@@ -31,62 +49,97 @@ export function mergeTranscript(previous, incoming) {
 
   for (let size = limit; size > 0; size -= 1) {
     if (aWords.slice(-size).join(' ') === bWords.slice(0, size).join(' ')) {
-      return `${prev} ${bWords.slice(size).join(' ')}`.trim();
+      const tail = next
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(size)
+        .join(' ');
+      return tail ? `${prev} ${tail}`.trim() : prev;
     }
   }
 
   return `${prev} ${next}`.trim();
 }
 
-function wordEditDistance(a, b) {
-  const prev = new Array(b.length + 1);
-  const curr = new Array(b.length + 1);
-  for (let j = 0; j <= b.length; j += 1) prev[j] = j;
+/**
+ * Compute per-word match progress for a target sentence against live speech text.
+ * Returns display-friendly word flags so the UI can mark completed words.
+ */
+export function getSentenceMatchProgress(target, transcript) {
+  const displayWords = String(target || '').trim().split(/\s+/).filter(Boolean);
+  const targetTokens = tokenize(target);
+  const spokenTokens = tokenize(transcript);
+  const matchedFlags = Array(displayWords.length).fill(false);
 
-  for (let i = 1; i <= a.length; i += 1) {
-    curr[0] = i;
-    for (let j = 1; j <= b.length; j += 1) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      curr[j] = Math.min(
-        prev[j] + 1, // deletion (missing word)
-        curr[j - 1] + 1, // insertion (extra word)
-        prev[j - 1] + cost // substitution (recognition variation)
-      );
-    }
-    for (let j = 0; j <= b.length; j += 1) prev[j] = curr[j];
+  if (targetTokens.length === 0) {
+    return { matchedFlags, matchedCount: 0, totalCount: 0, coverage: 0, isComplete: false };
   }
-  return prev[b.length];
+
+  // Greedy in-order alignment: mark each target word when heard in sequence.
+  let cursor = 0;
+  let matchedCount = 0;
+  for (let i = 0; i < targetTokens.length; i += 1) {
+    const targetToken = targetTokens[i];
+    while (cursor < spokenTokens.length) {
+      if (tokensMatch(spokenTokens[cursor], targetToken)) {
+        matchedFlags[i] = true;
+        matchedCount += 1;
+        cursor += 1;
+        break;
+      }
+      cursor += 1;
+    }
+  }
+
+  // Fallback for STT order glitches: coverage-based bag match.
+  if (matchedCount < targetTokens.length) {
+    const counts = new Map();
+    for (const t of spokenTokens) counts.set(t, (counts.get(t) || 0) + 1);
+    let fallbackMatched = 0;
+    const fallbackFlags = targetTokens.map((token) => {
+      const exact = counts.get(token) || 0;
+      if (exact > 0) {
+        counts.set(token, exact - 1);
+        fallbackMatched += 1;
+        return true;
+      }
+      for (const [spoken, count] of counts.entries()) {
+        if (count > 0 && tokensMatch(spoken, token)) {
+          counts.set(spoken, count - 1);
+          fallbackMatched += 1;
+          return true;
+        }
+      }
+      return false;
+    });
+
+    const inOrderCoverage = matchedCount / targetTokens.length;
+    const fallbackCoverage = fallbackMatched / targetTokens.length;
+    const lastMatchedInFallback = fallbackFlags[fallbackFlags.length - 1];
+    if (fallbackCoverage > inOrderCoverage && fallbackCoverage >= 0.85 && lastMatchedInFallback) {
+      for (let i = 0; i < matchedFlags.length; i += 1) matchedFlags[i] = fallbackFlags[i];
+      matchedCount = fallbackMatched;
+    }
+  }
+
+  const coverage = targetTokens.length ? matchedCount / targetTokens.length : 0;
+  const lastTokenMatched = matchedFlags.length > 0 && matchedFlags[matchedFlags.length - 1];
+  const isComplete =
+    targetTokens.length > 0 &&
+    (matchedCount === targetTokens.length || (coverage >= 0.9 && lastTokenMatched));
+
+  return {
+    matchedFlags,
+    matchedCount,
+    totalCount: targetTokens.length,
+    coverage,
+    isComplete,
+  };
 }
 
 /**
- * True only when the speaker has said essentially the whole displayed sentence.
- * Ignores punctuation/case and tolerates a few ASR word variations on longer
- * sentences, but rejects partial prefixes and unrelated speech.
+ * True when the speaker has said essentially the whole displayed sentence.
  */
 export function isSentenceSpokenCorrectly(expected, spoken) {
-  const target = normalizeSpokenText(expected).split(' ').filter(Boolean);
-  const heard = normalizeSpokenText(spoken).split(' ').filter(Boolean);
-  if (target.length === 0 || heard.length === 0) return false;
-
-  const minLength = Math.max(1, Math.ceil(target.length * 0.85));
-  if (heard.length < minLength) return false;
-
-  const allowedErrors =
-    target.length >= 10
-      ? Math.min(3, Math.floor(target.length * 0.15))
-      : target.length >= 5
-        ? 1
-        : 0;
-
-  const distance = wordEditDistance(target, heard);
-  if (distance > allowedErrors) return false;
-
-  // Require the beginning and end of the sentence to be present so a partial
-  // reading never advances the prompt.
-  const edgeWindow = Math.max(2, allowedErrors + 1);
-  if (!heard.slice(0, edgeWindow).includes(target[0])) return false;
-  if (!heard.slice(-edgeWindow).includes(target[target.length - 1])) return false;
-
-  const similarity = 1 - distance / Math.max(target.length, heard.length);
-  return similarity >= 0.85;
+  return getSentenceMatchProgress(expected, spoken).isComplete;
 }

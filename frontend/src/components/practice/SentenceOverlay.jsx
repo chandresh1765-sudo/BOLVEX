@@ -1,4 +1,22 @@
-import { CheckCircle2, Clock, Mic, MicOff } from 'lucide-react';
+import { CheckCircle2, Mic, MicOff } from 'lucide-react';
+
+function renderHighlightedSentence(sentence, matchedFlags, completed) {
+  const words = String(sentence || '').trim().split(/\s+/).filter(Boolean);
+  return words.flatMap((word, index) => {
+    const done = completed || Boolean(matchedFlags[index]);
+    const span = (
+      <span
+        key={`${index}-${word}`}
+        className={`inline-block transition-colors duration-150 ${
+          done ? 'text-[var(--success-text)]' : 'text-white/90'
+        }`}
+      >
+        {word}
+      </span>
+    );
+    return index < words.length - 1 ? [span, ' '] : [span];
+  });
+}
 
 export function SentenceOverlay({
   sentence,
@@ -8,14 +26,9 @@ export function SentenceOverlay({
   active,
   micEnabled,
   speechSupported,
-  timeLeft,
-  timeLimit,
+  matchedFlags = [],
 }) {
   if (!sentence) return null;
-
-  const showTimer = typeof timeLeft === 'number' && typeof timeLimit === 'number';
-  const lowTime = showTimer && timeLeft <= 5 && !completed;
-  const progress = showTimer && timeLimit > 0 ? Math.max(0, Math.min(100, (timeLeft / timeLimit) * 100)) : 100;
 
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3 pb-3 sm:px-5 sm:pb-4">
@@ -53,14 +66,7 @@ export function SentenceOverlay({
                 ? 'Speech recognition unavailable in this browser'
                 : !micEnabled
                   ? 'Unmute microphone to continue'
-                  : 'Read the full sentence aloud'}
-            </span>
-          )}
-
-          {showTimer && !completed && (
-            <span className={`inline-flex items-center gap-1 tabular-nums ${lowTime ? 'text-amber-300' : 'text-white/70'}`}>
-              <Clock className="h-3 w-3" aria-hidden="true" />
-              {timeLeft}s
+                  : 'Read the full sentence aloud — it will change automatically'}
             </span>
           )}
         </div>
@@ -68,21 +74,13 @@ export function SentenceOverlay({
         {/* Spoken prompt */}
         <p
           key={`${currentIndex}-${sentence}`}
-          className={`animate-panel-in text-base font-medium leading-snug tracking-[-0.01em] sm:text-xl md:text-[26px] ${
-            completed ? 'text-[var(--success-text)]' : 'text-white'
-          }`}
+          className="animate-panel-in text-base font-medium leading-snug tracking-[-0.01em] sm:text-xl md:text-[26px] text-white"
+          aria-label={sentence}
         >
-          &ldquo;{sentence}&rdquo;
+          <span className="text-white/70">&ldquo;</span>
+          {renderHighlightedSentence(sentence, matchedFlags, completed)}
+          <span className="text-white/70">&rdquo;</span>
         </p>
-
-        {showTimer && (
-          <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-white/15" aria-hidden="true">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${completed ? 'bg-[var(--success-text)]' : lowTime ? 'bg-amber-300' : 'bg-[var(--accent-link)]'}`}
-              style={{ width: `${completed ? 100 : progress}%` }}
-            />
-          </div>
-        )}
       </div>
     </div>
   );
